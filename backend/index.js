@@ -17,16 +17,30 @@ import paymentRouter from "./routes/payment.routes.js"; // 🌟 ADD THIS LINE
 
 const app = express();
 
+// 🌐 Dynamic CORS Origins List (Allows both Local Testing and Live Render Frontend)
+const allowedOrigins = [
+    "http://localhost:5173",
+    "https://vingo-food-delivery-yi6q.onrender.com"
+];
+
+const corsOptions = {
+    origin: function (origin, callback) {
+        if (!origin) return callback(null, true);
+        if (allowedOrigins.indexOf(origin) === -1) {
+            const msg = 'The CORS policy for this site does not allow access from the specified Origin.';
+            return callback(new Error(msg), false);
+        }
+        return callback(null, true);
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+};
+
 const server = http.createServer(app);
 const io = new Server(server, {
-    cors: {
-        origin: "http://localhost:5173",
-        credentials: true,
-        methods: ["GET", "POST", "PUT"]
-    }
+    cors: corsOptions // 🔄 Reuses the same strict cross-origin array rules for WebSockets
 });
 
-// Attaches the socket instance to Express so your controllers can call: req.app.get("io")
 app.set("io", io);
 
 io.on("connection", (socket) => {
@@ -56,11 +70,9 @@ io.on("connection", (socket) => {
         console.log(`❌ Client disconnected from streaming room socket: ${socket.id}`);
     });
 });
+
 // Middleware
-app.use(cors({
-    origin: "http://localhost:5173",
-    credentials: true,
-}));
+app.use(cors(corsOptions)); // 🔄 Applied dynamic CORS setup here
 app.use(express.json());
 app.use(cookieParser());
 

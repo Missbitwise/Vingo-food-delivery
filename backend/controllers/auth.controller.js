@@ -1,7 +1,7 @@
 import User from "../models/user.model.js";
 import bcrypt from "bcryptjs";
 import genToken from "../utils/genToken.js";
-import {sendOtpMail} from "../utils/Mail.js";
+import {sendOtpMail} from "../utils/mail.js";
 
 
 export const signUp = async (req, res) => {
@@ -40,8 +40,8 @@ export const signUp = async (req, res) => {
 
         // 6. Set Cookie
         res.cookie("token", token, {
-            secure: process.env.NODE_ENV === "production", // Use true if using HTTPS
-            sameSite: "strict",
+            secure: true, // Use true if using HTTPS
+            sameSite: "none",
             maxAge: 7 * 24 * 60 * 60 * 1000, // Corrected to maxAge
             httpOnly: true,
         });
@@ -80,8 +80,8 @@ export const signIn = async (req, res) => {
         const token = await genToken(user._id);
         
         res.cookie("token", token, {
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
+            secure: true,
+            sameSite: "none",
             maxAge: 7 * 24 * 60 * 60 * 1000,
             httpOnly: true,
         });
@@ -214,8 +214,8 @@ export const verifyOtp = async (req, res) => {
 
         // 4. Set Cookie
         res.cookie("token", token, {
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "strict",
+            secure: true,
+            sameSite: "none",
             maxAge: 7 * 24 * 60 * 60 * 1000,
             httpOnly: true,
         });
