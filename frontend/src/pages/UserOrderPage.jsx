@@ -8,7 +8,6 @@ import {
 
 import { useSocket } from '../hooks/useSocket';
 
-// Inline Sub-Component for handling Item Ratings interactively
 const ItemRatingWidget = ({ itemId, subOrderId }) => {
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
@@ -74,11 +73,9 @@ const UserOrderPage = ({ currentUser }) => {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   
-  // Extract user ID layout strings safely
   const currentUserIdStr = currentUser?. _id || currentUser?.id;
   const { socket } = useSocket(currentUserIdStr);
 
-  // Helper for robust case-insensitive checking
   const checkIfCOD = (methodString) => {
     if (!methodString) return false;
     const normalized = String(methodString).toLowerCase();
@@ -98,26 +95,21 @@ const UserOrderPage = ({ currentUser }) => {
   };
 
   useEffect(() => {
-    // 1. Initial Load from HTTP Database Route
     fetchUserOrders(true);
   }, []);
 
   useEffect(() => {
     if (!socket) return;
 
-    // 🛠️ CRITICAL DIRECT HANDSHAKE:
-    // Ensures that if the socket connected before currentUser loaded into memory, 
-    // it registers to the backend room channel right here.
+  
     if (currentUserIdStr) {
       console.log(`📢 Enforcing real-time room enrollment for user channel: ${currentUserIdStr}`);
       socket.emit('joinRoom', currentUserIdStr.toString());
       socket.emit('joinUserRoom', currentUserIdStr.toString());
     }
 
-    // Clear any dangling/stale closures to prevent double event firing
     socket.off('orderStatusUpdated');
 
-    // Bind real-time tracking listener directly to this live page instance
     socket.on('orderStatusUpdated', (data) => {
       console.log("⚡ DIRECT PAGE CATCH! Live tracking milestone received:", data);
       
@@ -127,7 +119,6 @@ const UserOrderPage = ({ currentUser }) => {
 
       if (!targetStatus) return;
 
-      // Update state locally inside React memory
       setOrders((prevOrders) => {
         return prevOrders.map((order) => {
           const orderIdStr = order._id?.toString();
@@ -160,10 +151,7 @@ const UserOrderPage = ({ currentUser }) => {
         });
       });
 
-      // 🚀 THE BULLETPROOF SAME-PAGE FALLSAFE
-      // We run a quiet API sync 400ms after the event arrives.
-      // Even if data key mismatches between backend routers cause the map function above to miss 
-      // an ID array check, this pulls from the updated DB and flashes the screen instantly without loading spinners!
+    
       console.log("🔄 Triggering background UI synchronization state validation...");
       setTimeout(() => {
         fetchUserOrders(false); 
@@ -175,14 +163,12 @@ const UserOrderPage = ({ currentUser }) => {
     };
   }, [socket, currentUserIdStr]);
 
-// Replace your existing getStatusBadge with this version:
 const getStatusBadge = (status) => {
-  // Ensure we are comparing strings safely to prevent undefined bugs
   const normalizedStatus = status ? String(status) : 'Pending';
   
   const styles = {
     Pending: 'bg-amber-50 text-amber-700 border-amber-200',
-    Preparing: 'bg-orange-50 text-orange-700 border-orange-200 animate-pulse', // Already set to animate
+    Preparing: 'bg-orange-50 text-orange-700 border-orange-200 animate-pulse', 
     Kitchen: 'bg-orange-50 text-orange-700 border-orange-200 animate-pulse',
     'Driver Assigned': 'bg-blue-50 text-blue-700 border-blue-200',
     'Out for Delivery': 'bg-blue-50 text-blue-700 border-blue-200 animate-pulse',
@@ -191,7 +177,6 @@ const getStatusBadge = (status) => {
     Delivered: 'bg-neutral-100 text-neutral-600 border-neutral-300'
   };
 
-  // Ensure this returns a fresh class string whenever 'status' changes
   return `px-3 py-1 rounded-full text-xs font-bold border ${styles[normalizedStatus] || styles.Pending}`;
 };
 
@@ -272,7 +257,6 @@ const getStatusBadge = (status) => {
           {orders.map((masterOrder) => {
             const isCOD = checkIfCOD(masterOrder.paymentMethod);
 
-            // Button only shows if a delivery boy has explicitly accepted the order
             const trackableSubOrder = masterOrder.shopOrders?.find(sub => 
               sub.deliveryBoy && ['Driver Assigned', 'Out for Delivery', 'On Way'].includes(sub.status)
             );
