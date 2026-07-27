@@ -9,7 +9,6 @@ const RiderJobCard = ({ orderId, shopOrderId }) => {
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
 
-  // Phase 1: Fire code generator endpoint and unlock security interface modal
   const handleInitiateDropoff = async () => {
     setLoading(true);
     try {
@@ -28,7 +27,6 @@ const RiderJobCard = ({ orderId, shopOrderId }) => {
     }
   };
 
-  // Phase 2: Submit verification code input 
   const handleVerifyAndComplete = async (e) => {
     e.preventDefault();
     if (otpInput.length !== 6) return toast.error("Please provide a valid 6-digit code.");
@@ -42,7 +40,6 @@ const RiderJobCard = ({ orderId, shopOrderId }) => {
       if (response.data.success) {
         toast.success("Order verified and completed successfully!");
         setShowModal(false);
-        // Refresh your active jobs dashboard context view here
         window.location.reload(); 
       }
     } catch (err) {
@@ -54,9 +51,7 @@ const RiderJobCard = ({ orderId, shopOrderId }) => {
 
   return (
     <div className="p-4 bg-white rounded-3xl border border-gray-100 shadow-sm">
-      {/* Existing map routing links button block goes here... */}
 
-      {/* Primary Action Control Switcher */}
       <button
         onClick={handleInitiateDropoff}
         disabled={loading}
@@ -65,7 +60,6 @@ const RiderJobCard = ({ orderId, shopOrderId }) => {
         {loading ? "Requesting OTP Authorization..." : "Confirm Drop-off / Complete Run"}
       </button>
 
-      {/* DOCK DOORSTEP CODE INPUT VALIDATION SCREEN MODAL LAYER */}
       {showModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-[2rem] max-w-md w-full p-6 md:p-8 text-center shadow-2xl animate-in fade-in zoom-in duration-200">
