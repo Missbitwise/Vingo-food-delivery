@@ -25,6 +25,7 @@ const allowedOrigins = [
 
 const corsOptions = {
     origin: function (origin, callback) {
+        // Allow requests with no origin (like mobile apps, Postman, or server-to-server calls)
         if (!origin) return callback(null, true);
         if (allowedOrigins.indexOf(origin) === -1) {
             const msg = 'The CORS policy for this site does not allow access from the specified Origin.';
@@ -41,6 +42,7 @@ const io = new Server(server, {
     cors: corsOptions // 🔄 Reuses the same strict cross-origin array rules for WebSockets
 });
 
+// Attaches the socket instance to Express so your controllers can call: req.app.get("io")
 app.set("io", io);
 
 io.on("connection", (socket) => {

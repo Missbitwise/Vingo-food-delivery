@@ -5,8 +5,7 @@ import {
     getAllShops 
 } from "../controllers/shop.controller.js";
 import isAuth from "../middleware/isAuth.js";
-import upload from "../middleware/multer.js";
-
+import { upload } from "../middleware/multer.js";
 const shopRouter = express.Router();
 
 // Public route - anyone can see the list of shops

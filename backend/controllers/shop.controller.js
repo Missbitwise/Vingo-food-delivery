@@ -2,27 +2,16 @@ import Shop from "../models/shop.model.js";
 import uploadOnCloudinary from "../utils/cloudinary.js";
 import Item from "../models/item.model.js";
 import fs from "fs";
+import { v2 as cloudinary } from 'cloudinary'; // 👈 Added for memory stream fallback
 
-// 1. GET ALL SHOPS (Crucial for UserDashboard)
-// 1. GET ALL SHOPS (Filtered by City)
-// 1. GET ALL SHOPS (Perfectly Filtered by City & Address fallback)
+// 1. GET ALL SHOPS
 export const getAllShops = async (req, res) => {
     try {
-        const { city } = req.query; // Get city from URL: ?city=Mira-Bhayander
-        
+        const { city } = req.query; 
         let query = {};
         
-        // Safely validate that a genuine city query value exists
-        if (
-            city && 
-            city.trim() !== "" && 
-            city !== "your area" && 
-            city !== "undefined" && 
-            city !== "null"
-        ) {
+        if (city && city.trim() !== "" && city !== "your area" && city !== "undefined" && city !== "null") {
             const searchRegex = new RegExp(city.trim(), "i");
-            
-            // 🔥 THE FIX: Search across both 'city' AND 'address' fields so it doesn't return empty!
             query = {
                 $or: [
                     { city: searchRegex },
@@ -45,6 +34,7 @@ export const createEditShop = async (req, res) => {
         const { name, city, state, address } = req.body;
         const ownerId = req.user?._id;
 
+        console.log("REQQQQQQQQQQ: ", req)
         if (!ownerId) return res.status(401).json({ message: "Unauthorized." });
 
         let shop = await Shop.findOne({ owner: ownerId });
@@ -66,7 +56,6 @@ export const createEditShop = async (req, res) => {
                 owner: ownerId,
             });
         } else {
-            // Using returnDocument: 'after' for the latest Mongoose standards
             shop = await Shop.findByIdAndUpdate(
                 shop._id, 
                 { name, city, state, address, image: imageUrl }, 
@@ -82,43 +71,124 @@ export const createEditShop = async (req, res) => {
         res.status(500).json({ message: error.message || "Internal Server Error" });
     }
 };
-// ... rest of controller (addItem, etc.) remains same
-// Ensure getMyShop also handles the empty state correctly
+
+// 3. GET MY SHOP
 export const getMyShop = async (req, res) => {
     try {
         const shop = await Shop.findOne({ owner: req.user._id }).populate("owner items");
-        // Return null if no shop, so frontend loading logic works correctly
         return res.status(200).json(shop); 
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
-// 4. ADD ITEM TO SHOP
+// 4. ADD ITEM TO SHOP (🚀 PRODUCTION HARDENED)
+// export const addItem = async (req, res) => {
+//     try {
+//         const { name, category, foodType, price } = req.body;
+        
+//         if (!req.file) {
+//             return res.status(400).json({ message: "Food item image is required" });
+//         }
+
+//         let secureUrl = "";
+
+//         // 🛠️ FALLBACK UPLOAD STREAM: If disk tracking fails on Render, use memory buffer streams!
+//         try {
+            
+//         console.log("REQ FILE :::::::: ", req.file)
+//             const result = await uploadOnCloudinary(req.file.path);
+//             if (result?.secure_url) {
+//                 secureUrl = result.secure_url;
+//             }
+//         } catch (err) {
+//             console.log("Disk path temporary read failure, running stream buffer allocation fallback...");
+//         }
+
+//         // If standard disk utility fails, stream direct binary buffer data straight to Cloudinary API
+//         if (!secureUrl) {
+//             const uploadStream = () => {
+//                 return new Promise((resolve, reject) => {
+//                     const stream = cloudinary.uploader.upload_stream(
+//                         { resource_type: "image", folder: "vingo_items" },
+//                         (error, result) => {
+//                             if (result) resolve(result);
+//                             else reject(error);
+//                         }
+//                     );
+//                     fs.createReadStream(req.file.path).pipe(stream);
+//                 });
+//             };
+//             const streamResult = await uploadStream();
+//             secureUrl = streamResult?.secure_url;
+//         }
+
+//         if (!secureUrl) {
+//             return res.status(500).json({ message: "Failed to upload image content securely to cloud instances." });
+//         }
+
+//         const shop = await Shop.findOne({ owner: req.user._id });
+//         if (!shop) return res.status(404).json({ message: "Shop document not found for this user." });
+
+//         const item = await Item.create({
+//             name,
+//             category,
+//             foodType,
+//             price: Number(price), 
+//             image: secureUrl,
+//             shop: shop._id,
+//         });
+
+//         shop.items.push(item._id);
+//         await shop.save();
+
+//         await shop.populate([
+//             { path: 'items', options: { sort: { createdAt: -1 } } },
+//             { path: 'owner' }
+//         ]);
+
+//         // Clean up remaining OS disk leaks
+//         if (fs.existsSync(req.file.path)) {
+//             fs.unlinkSync(req.file.path);
+//         }
+
+//         return res.status(201).json(shop);
+//     } catch (error) {
+//         console.error("Critical Item Controller Crash:", error);
+//         // Clean up disk leftovers on errors
+//         if (req.file?.path && fs.existsSync(req.file.path)) {
+//             fs.unlinkSync(req.file.path);
+//         }
+//         res.status(500).json({ message: error.message });
+//     }
+// };
+
 export const addItem = async (req, res) => {
     try {
         const { name, category, foodType, price } = req.body;
         
-        // 1. Check if file actually exists
         if (!req.file) {
             return res.status(400).json({ message: "Food item image is required" });
         }
 
+        // Upload directly using your helper
         const result = await uploadOnCloudinary(req.file.path);
-        if (!result?.secure_url) {
+        
+        if (!result || !result.secure_url) {
             return res.status(500).json({ message: "Failed to upload image to Cloudinary" });
         }
 
-        const shop = await Shop.findOne({ owner: req.user._id });
-        if (!shop) return res.status(404).json({ message: "Shop not found" });
+        const secureUrl = result.secure_url;
 
-        // 2. Create item with the NEWLY uploaded result ONLY
+        const shop = await Shop.findOne({ owner: req.user._id });
+        if (!shop) return res.status(404).json({ message: "Shop document not found for this user." });
+
         const item = await Item.create({
             name,
             category,
             foodType,
             price: Number(price), 
-            image: result.secure_url, // Strict assignment
+            image: secureUrl,
             shop: shop._id,
         });
 
@@ -132,9 +202,20 @@ export const addItem = async (req, res) => {
 
         return res.status(201).json(shop);
     } catch (error) {
+        console.error("Critical Item Controller Crash:", error);
+        
+        if (req.file?.path && fs.existsSync(req.file.path)) {
+            try {
+                fs.unlinkSync(req.file.path);
+            } catch (err) {
+                console.error("Failed to delete temp file:", err);
+            }
+        }
         res.status(500).json({ message: error.message });
     }
 };
+
+
 // 5. EDIT EXISTING ITEM
 export const editItem = async (req, res) => {
     try {
@@ -201,15 +282,12 @@ export const getItemById = async (req, res) => {
     }
 };
 
-
-
+// 8. GET ITEMS BY CITY
 export const getItemsByCity = async (req, res) => {
     try {
         const { city } = req.query;
-
         let query = {};
         if (city && city !== "your area" && city !== "undefined" && city !== "null") {
-            // Find shops in that city first
             const shopsInCity = await Shop.find({ 
                 city: { $regex: new RegExp(city.trim(), "i") } 
             }).select("_id");
@@ -218,9 +296,8 @@ export const getItemsByCity = async (req, res) => {
             query = { shop: { $in: shopIds } };
         }
 
-        // Fetch items and ONLY populate the shop name to avoid image confusion
         const items = await Item.find(query)
-            .populate("shop", "name") // We only need the shop name for the UI
+            .populate("shop", "name") 
             .sort({ createdAt: -1 });
 
         return res.status(200).json(items);
