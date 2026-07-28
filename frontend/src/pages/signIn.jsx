@@ -56,7 +56,6 @@ function SignIn() {
       const provider = new GoogleAuthProvider();
       const firebaseResult = await signInWithPopup(auth, provider);
       
-      // 🔄 Replaced local link with dynamic API_BASE_URL variable
       const dbResponse = await axios.post(
         `${API_BASE_URL}/api/auth/google-auth`, 
         { email: firebaseResult.user.email }, 
