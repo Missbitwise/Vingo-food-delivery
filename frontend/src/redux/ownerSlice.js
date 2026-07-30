@@ -4,11 +4,10 @@ const ownerSlice = createSlice({
   name: "owner",
   initialState: {
     myShopData: null,
-    loading: true, // Start as true to prevent "Add Shop" flicker
+    loading: true, 
   },
   reducers: {
     setMyShopData: (state, action) => {
-      // Ensure we extract the shop object if nested
       state.myShopData = action.payload?.shop || action.payload;
       state.loading = false;
     },
