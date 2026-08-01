@@ -1,6 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
 
-// 1. Get the cart from storage so it persists on refresh
 const savedCart = localStorage.getItem("cartItem");
 
 const userSlice = createSlice({
@@ -10,16 +9,16 @@ const userSlice = createSlice({
     currentCity: null,
     currentState: null,
     currentAddress: null,
-    loading: true, // Maintained as true for initial authentication fetch guard
-    cartItem: savedCart ? JSON.parse(savedCart) : [] // 2. Initialize with saved data
+    loading: true, 
+    cartItem: savedCart ? JSON.parse(savedCart) : [] 
   },
   reducers: {
     setUserData: (state, action) => { 
       state.userData = action.payload; 
-      state.loading = false; // CRITICAL: Marks completion of fetch cycle
+      state.loading = false; 
     },
     setLoading: (state, action) => {
-      state.loading = action.payload; // Allows manual control over loading transitions
+      state.loading = action.payload;
     },
     setCurrentCity: (state, action) => { state.currentCity = action.payload; },
     setCurrentState: (state, action) => { state.currentState = action.payload; },
@@ -61,10 +60,9 @@ const userSlice = createSlice({
   },
 });
 
-// 3. Destructuring and exporting actions securely
 export const {
   setUserData,
-  setLoading, // Added and exported to manage app authentication barrier cleanly
+  setLoading, 
   setCurrentCity,
   setCurrentState,
   setCurrentAddress, 
