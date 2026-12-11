@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
 import L from 'leaflet';
 
@@ -17,7 +17,7 @@ const ForceMapInvalidate = () => {
 const AutoPanPerspective = ({ riderCoords, customerCoords }) => {
   const map = useMap();
   useEffect(() => {
-    if (riderCoords && customerCoords) {
+    if (Array.isArray(riderCoords) && Array.isArray(customerCoords)) {
       const bounds = L.latLngBounds([riderCoords, customerCoords]);
       map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15, animate: true, duration: 1.2 });
     }
@@ -41,13 +41,17 @@ const OrderTrackingMap = ({ customerCoords, initialRiderCoords }) => {
     popupAnchor: [0, -30]
   });
 
-  const validRiderPos = Array.isArray(initialRiderCoords) ? initialRiderCoords : [19.0760, 72.8777];
-  const validCustomerPos = Array.isArray(customerCoords) ? customerCoords : [19.0820, 72.8888];
+  const hasRiderPosition = Array.isArray(initialRiderCoords) && initialRiderCoords.length === 2 && initialRiderCoords.every((value) => Number.isFinite(Number(value)));
+  const hasCustomerPosition = Array.isArray(customerCoords) && customerCoords.length === 2 && customerCoords.every((value) => Number.isFinite(Number(value)));
+  const validRiderPos = hasRiderPosition ? initialRiderCoords : null;
+  const validCustomerPos = hasCustomerPosition ? customerCoords : null;
+  const mapCenter = validRiderPos || validCustomerPos;
+  if (!mapCenter) return <div className="h-full min-h-[500px] flex items-center justify-center bg-gray-50 text-sm text-gray-500">Map coordinates are not available for this delivery yet.</div>;
 
   return (
     <div className="w-full h-full relative min-h-[500px]">
       <MapContainer 
-        center={validRiderPos} 
+        center={mapCenter}
         zoom={14} 
         scrollWheelZoom={true}
         style={{ height: "100%", width: "100%" }}
@@ -60,24 +64,9 @@ const OrderTrackingMap = ({ customerCoords, initialRiderCoords }) => {
         <AutoPanPerspective riderCoords={validRiderPos} customerCoords={validCustomerPos} />
         <ForceMapInvalidate />
 
-        <Marker position={validRiderPos} icon={bikeIcon}>
-          <Popup>🛵 Your Delivery Executive is here</Popup>
-        </Marker>
-
-        <Marker position={validCustomerPos} icon={customerIcon}>
-          <Popup>📍 Delivery Destination Address</Popup>
-        </Marker>
-
-        <Polyline 
-          positions={[validRiderPos, validCustomerPos]} 
-          pathOptions={{ 
-            color: '#f97316',       
-            weight: 4,              
-            dashArray: '10, 10',   
-            lineCap: 'round',
-            lineJoin: 'round'
-          }} 
-        />
+        {validRiderPos && <Marker position={validRiderPos} icon={bikeIcon}><Popup>Your delivery partner</Popup></Marker>}
+        {validCustomerPos && <Marker position={validCustomerPos} icon={customerIcon}><Popup>Delivery destination</Popup></Marker>}
+        {validRiderPos && validCustomerPos && <Polyline positions={[validRiderPos, validCustomerPos]} pathOptions={{ color: '#f97316', weight: 4, dashArray: '10, 10', lineCap: 'round', lineJoin: 'round' }} />}
       </MapContainer>
     </div>
   );
