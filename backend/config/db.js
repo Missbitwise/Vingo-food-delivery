@@ -10,6 +10,7 @@ import "../models/payment.model.js";
 import "../models/paymentTransaction.model.js";
 import "../models/paymentWebhookEvent.model.js";
 import "../models/shopOrderNotification.model.js";
+import "../models/customerNotification.model.js";
 
 let indexesReady = false;
 let databaseReady = false;
