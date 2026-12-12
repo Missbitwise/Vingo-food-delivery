@@ -6,8 +6,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { setMyShopData } from '../redux/ownerSlice';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
-
-const serverUrl = "http://localhost:8000";
+import { serverUrl } from '../config';
 
 function CreateEditShop() {
     const navigate = useNavigate();
