@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { serverUrl } from '../App';
+import { serverUrl } from '../config';
 import { FaCalendarAlt, FaMoneyBillWave, FaCreditCard, FaStore, FaMapMarkerAlt, FaClock } from 'react-icons/fa';
 import { MdDoneAll } from 'react-icons/md';
 
