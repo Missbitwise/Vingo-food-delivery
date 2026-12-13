@@ -141,7 +141,7 @@ function SignUp() {
         </button>
 
         <p className='text-center text-gray-600'>
-          Already have an account? <span className="text-[#ff4d2d] font-bold cursor-pointer hover:underline" onClick={() => navigate('/signin')}>Sign In</span>
+          Already have an account? <span className="text-[#ff4d2d] font-bold cursor-pointer hover:underline" onClick={() => navigate('/signin', { state: { from: returnTo } })}>Sign In</span>
         </p>
       </div>
     </div>
