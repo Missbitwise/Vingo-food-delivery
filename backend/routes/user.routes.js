@@ -1,7 +1,7 @@
 import express from "express";
 import { getCurrentUser, updateUserLocation } from "../controllers/user.controller.js";
 import { signOut } from "../controllers/auth.controller.js";
-import isAuth from "../middleware/isAuth.js";
+import isAuth, { optionalAuth } from "../middleware/isAuth.js";
 import { validateRequest } from "../middleware/validateRequest.js";
 import { updateLocationSchema } from "../validations/user.validation.js";
 
@@ -11,6 +11,6 @@ userRouter.get("/current", isAuth, getCurrentUser);
 userRouter.post("/update-location", isAuth, validateRequest(updateLocationSchema), updateUserLocation);
 
 // ADD THIS ROUTE: Handles clearing authentication cookies for any logged-in user
-userRouter.post("/logout", isAuth, signOut);
+userRouter.post("/logout", optionalAuth, signOut);
 
 export default userRouter;
