@@ -41,7 +41,6 @@ export default function Hero() {
           {navigation.map((item) => (
             <a key={item.label} href={item.href} onClick={() => setMenuOpen(false)}>{item.label}</a>
           ))}
-          <button type="button" className="vingo-hero__nav-cta" onClick={() => navigate('/signup')}>Get Started</button>
         </nav>
       </header>
 
