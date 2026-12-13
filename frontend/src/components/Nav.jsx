@@ -11,6 +11,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { setUserData } from '../redux/user.Slice';
+import { setMyShopData } from '../redux/ownerSlice';
 import { serverUrl } from '../config';
 
 import { useSocket } from '../context/SocketContext';
@@ -72,13 +73,15 @@ function Nav() {
     try {
         await axios.post(`${serverUrl}/api/user/logout`, {}, { withCredentials: true });
         dispatch(setUserData(null));
+        dispatch(setMyShopData(null));
         setShowInfo(false);
-        navigate('/signin');
+        navigate('/', { replace: true });
     } catch (error) {
         console.error("Logout failed, running fallback route cleanup:", error);
         dispatch(setUserData(null));
+        dispatch(setMyShopData(null));
         setShowInfo(false);
-        navigate('/signin');
+        navigate('/', { replace: true });
     }
   };
 
