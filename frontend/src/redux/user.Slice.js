@@ -16,6 +16,12 @@ const userSlice = createSlice({
   reducers: {
     setUserData: (state, action) => {
       state.userData = action.payload;
+      if (!action.payload) {
+        // Personal account data is session scoped; the guest cart stays intact.
+        state.currentAddress = null;
+        state.currentAddressCity = null;
+        state.currentState = null;
+      }
       state.loading = false;
     },
     setLoading: (state, action) => {
