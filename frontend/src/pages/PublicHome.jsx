@@ -40,16 +40,6 @@ export default function PublicHome() {
   }, []);
 
   useEffect(() => {
-    if (!citiesLoaded || !cities.length) return;
-    const selected = cities.find((city) => normalizeCity(city) === normalizeCity(currentCity));
-    const initial = selected || cities.find((city) => normalizeCity(city) === 'mumbai') || cities[0];
-    if (initial && initial !== currentCity) {
-      localStorage.setItem('vingo_selected_city', initial);
-      dispatch(setSelectedCity(initial));
-    }
-  }, [cities, citiesLoaded, currentCity, dispatch]);
-
-  useEffect(() => {
     let active = true;
     const requestedCity = cities.find((city) => normalizeCity(city) === normalizeCity(currentCity));
     if (!requestedCity) return () => { active = false; };
@@ -89,7 +79,7 @@ export default function PublicHome() {
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="font-bold uppercase tracking-[.18em] text-[#ff4d2d]">Local favourites</p>
-            <h2 className="mt-2 text-3xl font-black md:text-4xl">Best shops in {currentCity || 'Mumbai'}</h2>
+            <h2 className="mt-2 text-3xl font-black md:text-4xl">{currentCity && currentCity !== 'Unknown Location' ? `Best shops in ${currentCity}` : 'Choose a city to browse shops'}</h2>
           </div>
           <button type="button" onClick={() => navigate('/home')} className="font-bold text-[#ff4d2d]">
             Browse food <FaArrowRight className="ml-2 inline" />
@@ -99,7 +89,7 @@ export default function PublicHome() {
         {citiesLoaded && cities.some((city) => normalizeCity(city) === normalizeCity(currentCity)) && (shopsLoading || normalizeCity(shopsCity) !== normalizeCity(currentCity)) ? <p className="py-10 text-gray-500" role="status">Finding shops in {currentCity || 'your city'}…</p>
           : shopsError ? <div className="rounded-2xl bg-orange-50 p-8 text-gray-700" role="alert">{shopsError}<button type="button" onClick={() => setShopsRetry((retry) => retry + 1)} className="ml-3 font-bold text-[#ff4d2d]">Try again</button></div>
             : shops.length ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{shops.map((shop) => <button key={shop._id} type="button" onClick={() => navigate(`/shop/${shop._id}`)} className="overflow-hidden rounded-3xl bg-[#fff9f6] text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff4d2d]"><img src={shop.image} alt={shop.name} loading="lazy" className="h-48 w-full object-cover"/><div className="p-5"><h3 className="text-lg font-extrabold">{shop.name}</h3><p className="mt-1 text-sm text-gray-500">{shop.address || shop.city}{shop.state ? ` · ${shop.state}` : ''}</p><span className="mt-4 inline-flex items-center gap-2 font-bold text-[#ff4d2d]">View menu <FaArrowRight size={12}/></span></div></button>)}</div>
-              : <div className="rounded-2xl bg-[#fff9f6] p-8 text-gray-600">{currentCity ? `No shops are listed in ${currentCity} yet.` : 'Select a supported city to see its shops.'}</div>}
+              : <div className="rounded-2xl bg-[#fff9f6] p-8 text-gray-600">{currentCity && currentCity !== 'Unknown Location' ? `No shops are listed in ${currentCity} yet.` : 'Allow location access or select a supported city to see its shops.'}</div>}
       </div>
     </section>
 
