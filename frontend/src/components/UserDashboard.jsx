@@ -79,20 +79,12 @@ function UserDashboard() {
   useEffect(() => {
     let active = true;
     const fetchHomeData = async () => {
-      if (!currentCity || currentCity === "Unknown Location") {
-        setAllShops([]);
-        setShopsError("");
-        setSuggestedItems([]);
-        setLoading(false);
-        setItemsLoading(false);
-        return;
-      }
-
       setLoading(true);
       setItemsLoading(true);
       setShopsError("");
       try {
-        const { data } = await axios.get(`${serverUrl}/api/v1/shops/city-home`, { params: { city: currentCity } });
+        const params = currentCity && currentCity !== "Unknown Location" ? { city: currentCity } : {};
+        const { data } = await axios.get(`${serverUrl}/api/v1/shops/city-home`, { params });
         if (!active) return;
         setAllShops(Array.isArray(data?.shops) ? data.shops : []);
         setSuggestedItems(Array.isArray(data?.catalogue) ? data.catalogue : []);
@@ -203,7 +195,7 @@ function UserDashboard() {
                <FaStoreSlash className="mx-auto mb-2 text-gray-300" size={40}/> 
                {currentCity && currentCity !== "Unknown Location"
                  ? "Sorry! Vingo is not available in this city yet."
-                 : "Choose a city from the location selector to see available restaurants."}
+                 : "Showing restaurants and food from all supported cities. Choose a city to narrow discovery."}
             </div>
           )}
         </div>
