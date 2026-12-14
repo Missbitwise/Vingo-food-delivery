@@ -1,7 +1,6 @@
 import "dotenv/config";
 
 import express from "express";
-import cors from "cors";
 import cookieParser from "cookie-parser";
 import http from "node:http";
 import mongoose from "mongoose";
@@ -13,7 +12,7 @@ import connectDB from "./config/db.js";
 import { isDatabaseReady } from "./config/db.js";
 import { listenAfterDatabaseReady } from "./config/serverStartup.js";
 import logger from "./config/logger.js";
-import { isAllowedConfiguredOrigin, isAllowedRequestOrigin } from "./config/origins.js";
+import { createCorsMiddleware, isAllowedConfiguredOrigin } from "./config/origins.js";
 import { validateEnvironment } from "./config/environment.js";
 import { openApiSpec } from "./config/swagger.js";
 import { errorHandler } from "./middleware/errorHandler.js";
@@ -50,15 +49,11 @@ if (!startupConfiguration.valid) {
 }
 
 const app = express();
-const corsOptions = {
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-};
-
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    ...corsOptions,
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     origin(origin, callback) {
       if (!origin || isAllowedConfiguredOrigin(origin)) return callback(null, true);
       return callback(new Error("The Socket.IO CORS policy does not allow this origin."), false);
@@ -118,13 +113,7 @@ io.on("connection", (socket) => {
 });
 
 app.use(requestLogger);
-app.use((req, res, next) => cors({
-  ...corsOptions,
-  origin(origin, callback) {
-    if (!origin || isAllowedRequestOrigin(origin, req)) return callback(null, true);
-    return callback(new Error("The CORS policy does not allow this origin."), false);
-  },
-})(req, res, next));
+app.use(createCorsMiddleware());
 // Razorpay signs the exact byte sequence; this route must run before express.json().
 app.post("/api/payment/webhook", express.raw({ type: "application/json", limit: "1mb" }), razorpayWebhook);
 app.use(csrfProtection);
