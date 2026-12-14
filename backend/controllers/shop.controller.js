@@ -22,6 +22,17 @@ const parseLimit = (value) => Math.min(100, Math.max(1, Number.parseInt(value, 1
 const cityShopQuery = (city) => Shop.find(cityMatchQuery(city));
 const publicShopFields = "_id name image city state address";
 const publicItemFields = "_id name image shop category price foodType isAvailable";
+const buildGeneralFoodCatalogue = (items) => {
+    const itemsByName = new Map();
+    for (const item of items) {
+        const key = String(item.name || "").trim().toLocaleLowerCase("en-IN");
+        if (!itemsByName.has(key)) itemsByName.set(key, item);
+    }
+    return buildApprovedFoodCatalogue(items, "").map((entry) => {
+        const item = itemsByName.get(String(entry.name).trim().toLocaleLowerCase("en-IN"));
+        return item?.shop ? { ...entry, ...item, catalogueKey: entry.catalogueKey, name: entry.name, available: true } : entry;
+    });
+};
 const isSupportedImageContent = (file) => {
     const fd = fs.openSync(file.path, "r");
     const header = Buffer.alloc(12);
@@ -40,12 +51,10 @@ const removeTempUpload = (file) => {
 export const getAllShops = async (req, res) => {
     try {
         const { city } = req.query;
-        if (typeof city !== "string" || !city.trim() || ["undefined", "null", "your area"].includes(city.trim().toLowerCase())) {
-            return res.status(200).json([]);
-        }
+        const hasCity = typeof city === "string" && city.trim() && !["undefined", "null", "your area"].includes(city.trim().toLowerCase());
         const page = parsePage(req.query.page);
         const limit = parseLimit(req.query.limit);
-        const cacheKey = `shops:${normalizeCityKey(city)}:${page}:${limit}`;
+        const cacheKey = `shops:${hasCity ? normalizeCityKey(city) : "all"}:${page}:${limit}`;
         const cached = getPublicCache(cacheKey);
         if (cached) {
             res.set({ "X-Total-Count": String(cached.total), "X-Page": String(page), "X-Page-Size": String(limit) });
@@ -53,8 +62,8 @@ export const getAllShops = async (req, res) => {
         }
 
         const [shops, total] = await Promise.all([
-            cityShopQuery(city).select(publicShopFields).sort({ _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
-            Shop.countDocuments(cityMatchQuery(city)),
+            Shop.find(hasCity ? cityMatchQuery(city) : {}).select(publicShopFields).sort({ _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
+            Shop.countDocuments(hasCity ? cityMatchQuery(city) : {}),
         ]);
         setPublicCache(cacheKey, { shops, total });
         res.set({ "X-Total-Count": String(total), "X-Page": String(page), "X-Page-Size": String(limit) });
@@ -88,33 +97,32 @@ export const getSupportedCities = async (_req, res) => {
 export const getCityHomeData = async (req, res) => {
     try {
         const { city } = req.query;
-        if (typeof city !== "string" || !city.trim() || ["undefined", "null", "your area"].includes(city.trim().toLowerCase())) {
-            return res.status(200).json({ shops: [], totalShops: 0, catalogue: buildApprovedFoodCatalogue([], "") });
-        }
+        const hasCity = typeof city === "string" && city.trim() && !["undefined", "null", "your area"].includes(city.trim().toLowerCase());
         const page = parsePage(req.query.page);
         const limit = parseLimit(req.query.limit);
-        const cacheKey = `home:${normalizeCityKey(city)}:${page}:${limit}`;
+        const cacheKey = `home:${hasCity ? normalizeCityKey(city) : "all"}:${page}:${limit}`;
         const cached = getPublicCache(cacheKey);
         if (cached) {
             res.set({ "X-Total-Count": String(cached.totalShops), "X-Page": String(page), "X-Page-Size": String(limit) });
             return res.status(200).json(cached);
         }
 
+        const shopFilter = hasCity ? cityMatchQuery(city) : {};
         const [shops, totalShops, representativeShop] = await Promise.all([
-            cityShopQuery(city).select(publicShopFields).sort({ _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
-            Shop.countDocuments(cityMatchQuery(city)),
-            Shop.findOne(cityMatchQuery(city)).select("_id name image city").sort({ _id: 1 }).lean(),
+            Shop.find(shopFilter).select(publicShopFields).sort({ _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
+            Shop.countDocuments(shopFilter),
+            Shop.findOne(shopFilter).select("_id name image city").sort({ _id: 1 }).lean(),
         ]);
-        const items = representativeShop
-            ? await Item.find({ shop: representativeShop._id, ...approvedFoodItemFilter() })
-                .select(publicItemFields)
-                .sort({ name: 1 })
-                .lean()
-            : [];
+        const items = hasCity
+            ? (representativeShop ? await Item.find({ shop: representativeShop._id, ...approvedFoodItemFilter() }).select(publicItemFields).sort({ name: 1 }).lean() : [])
+            : await Item.find(approvedFoodItemFilter()).populate({ path: "shop", select: "_id name image city" }).select(publicItemFields).sort({ name: 1 }).lean();
+        const catalogue = hasCity
+            ? buildApprovedFoodCatalogue(items.map((item) => ({ ...item, shop: representativeShop })), city)
+            : buildGeneralFoodCatalogue(items);
         const response = {
             shops,
             totalShops,
-            catalogue: buildApprovedFoodCatalogue(items.map((item) => ({ ...item, shop: representativeShop })), city),
+            catalogue,
         };
         setPublicCache(cacheKey, response);
         res.set({ "X-Total-Count": String(totalShops), "X-Page": String(page), "X-Page-Size": String(limit) });
@@ -129,17 +137,18 @@ export const getShopMenu = async (req, res) => {
     try {
         const { shopId } = req.params;
         const { city } = req.query;
-        if (!mongoose.isValidObjectId(shopId) || typeof city !== "string" || !city.trim()) {
-            return res.status(400).json({ message: "A valid shop and city are required." });
+        const hasCity = typeof city === "string" && city.trim() && !["undefined", "null", "your area"].includes(city.trim().toLowerCase());
+        if (!mongoose.isValidObjectId(shopId)) {
+            return res.status(400).json({ message: "A valid shop is required." });
         }
-        const cacheKey = `shop-menu:${shopId}:${normalizeCityKey(city)}`;
+        const cacheKey = `shop-menu:${shopId}:${hasCity ? normalizeCityKey(city) : "any"}`;
         const cached = getPublicCache(cacheKey);
         if (cached) return res.status(200).json(cached);
 
-        const shop = await Shop.findOne({ _id: shopId, ...cityMatchQuery(city) })
+        const shop = await Shop.findOne({ _id: shopId, ...(hasCity ? cityMatchQuery(city) : {}) })
             .select(publicShopFields)
             .lean();
-        if (!shop) return res.status(404).json({ message: "Shop not found in the selected city." });
+        if (!shop) return res.status(404).json({ message: hasCity ? "Shop not found in the selected city." : "Shop not found." });
         // The fixed catalogue filter belongs to catalogue discovery only. A
         // shop's own menu must include every item linked to this exact Shop ID,
         // including owner-created names outside the predefined catalogue.
@@ -509,22 +518,23 @@ export const getApprovedFoodCatalogue = async (req, res) => {
         const validCity = typeof city === "string" && city.trim() &&
             !["undefined", "null", "your area"].includes(city.trim().toLowerCase());
 
-        if (!validCity) return res.status(200).json(buildApprovedFoodCatalogue([], ""));
-        const cacheKey = `catalogue:${normalizeCityKey(city)}`;
+        const cacheKey = `catalogue:${validCity ? normalizeCityKey(city) : "all"}`;
         const cached = getPublicCache(cacheKey);
         if (cached) return res.status(200).json(cached);
 
-        const representativeShop = await Shop.findOne(cityMatchQuery(city))
+        const representativeShop = validCity ? await Shop.findOne(cityMatchQuery(city))
             .select("_id name image city")
             .sort({ _id: 1 })
-            .lean();
-        const items = representativeShop
-            ? await Item.find({ shop: representativeShop._id, ...approvedFoodItemFilter() })
+            .lean() : null;
+        const items = validCity
+            ? (representativeShop ? await Item.find({ shop: representativeShop._id, ...approvedFoodItemFilter() })
                 .select(publicItemFields)
                 .sort({ name: 1 })
-                .lean()
-            : [];
-        const catalogue = buildApprovedFoodCatalogue(items.map((item) => ({ ...item, shop: representativeShop })), normalizeCity(city));
+                .lean() : [])
+            : await Item.find(approvedFoodItemFilter()).populate({ path: "shop", select: "_id name image city" }).select(publicItemFields).sort({ name: 1 }).lean();
+        const catalogue = validCity
+            ? buildApprovedFoodCatalogue(items.map((item) => ({ ...item, shop: representativeShop })), normalizeCity(city))
+            : buildGeneralFoodCatalogue(items);
         setPublicCache(cacheKey, catalogue);
         return res.status(200).json(catalogue);
     } catch (error) {
