@@ -7,10 +7,7 @@ import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { auth } from '../../firebase';
 import { useDispatch } from 'react-redux';
 import { setUserData } from '../redux/user.Slice';
-
-const API_BASE_URL = window.location.hostname === "localhost" 
-  ? "http://localhost:8000" 
-  : "https://vingo-food-delivery-backend-tbhw.onrender.com";
+import { serverUrl } from '../config';
 
 function SignUp() {
   const primaryColor = "#ff4d2d";
@@ -36,7 +33,7 @@ function SignUp() {
     setLoading(true);
     const loadingToast = toast.loading("Creating account...");
     try {
-      const result = await axios.post(`${API_BASE_URL}/api/auth/signup`, {
+      const result = await axios.post(`${serverUrl}/api/auth/signup`, {
         fullName, email, mobile, password, role
       }, { withCredentials: true });
       const userProfile = result.data.user || result.data.data || result.data;
@@ -61,7 +58,7 @@ function SignUp() {
       const idToken = googleCredential?.idToken;
       if (!idToken) throw new Error("Google did not return an ID token.");
       
-      const response = await axios.post(`${API_BASE_URL}/api/auth/google-auth`, {
+      const response = await axios.post(`${serverUrl}/api/auth/google-auth`, {
         idToken
       }, { withCredentials: true });
       const userProfile = response.data.user || response.data.data || response.data;

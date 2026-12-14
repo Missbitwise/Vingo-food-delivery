@@ -4,6 +4,7 @@ import FoodItemImage from '../components/FoodItemImage.jsx';
 import { FaStore, FaUser, FaPhone, FaMapMarkerAlt, FaClock, FaCircle, FaBell } from 'react-icons/fa';
 
 import { useSocket } from '../context/SocketContext';
+import { serverUrl } from '../config';
 
 const OwnerOrderPage = () => {
   const [shopOrders, setShopOrders] = useState([]);
@@ -18,7 +19,7 @@ const OwnerOrderPage = () => {
 
   const fetchOwnerOrders = useCallback(async () => {
     try {
-      const res = await axios.get('http://localhost:8000/api/orders/owner-dashboard', { withCredentials: true });
+      const res = await axios.get(`${serverUrl}/api/orders/owner-dashboard`, { withCredentials: true });
       if (res.data.success) {
         const formattedOrders = res.data.orders.map(order => {
           const rawMethod = order.paymentMethod || order.paymentMode || "Online Payment";
@@ -122,7 +123,7 @@ const OwnerOrderPage = () => {
       const transitions = targetStatus === 'Out for Delivery' && order?.status === 'Preparing' ? ['Ready for pickup', 'Out for Delivery'] : [targetStatus];
       let res;
       for (const status of transitions) {
-        res = await axios.put('http://localhost:8000/api/orders/update-status', { masterOrderId, subOrderId, status }, { withCredentials: true });
+        res = await axios.put(`${serverUrl}/api/orders/update-status`, { masterOrderId, subOrderId, status }, { withCredentials: true });
       }
 
       if (res.data.success) {
@@ -152,7 +153,7 @@ const OwnerOrderPage = () => {
     if (!window.confirm("Reject this pending order? The customer will receive a full eligible refund. This action cannot be undone.")) return;
     setIsSavingMap((previous) => ({ ...previous, [order.subOrderId]: true }));
     try {
-      await axios.post("http://localhost:8000/api/orders/reject-suborder", { masterOrderId: order.masterOrderId, subOrderId: order.subOrderId }, { withCredentials: true });
+      await axios.post(`${serverUrl}/api/orders/reject-suborder`, { masterOrderId: order.masterOrderId, subOrderId: order.subOrderId }, { withCredentials: true });
       setShopOrders((previous) => previous.map((entry) => entry.subOrderId === order.subOrderId ? { ...entry, status: "Rejected" } : entry));
       setLocalStatuses((previous) => ({ ...previous, [order.subOrderId]: "Rejected" }));
     } catch (error) {

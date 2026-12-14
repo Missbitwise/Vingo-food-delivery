@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { FaLock, FaEnvelopeOpen, FaUndo } from 'react-icons/fa';
+import { serverUrl } from '../config';
 
 const RiderJobCard = ({ orderId, shopOrderId }) => {
   const [showModal, setShowModal] = useState(false);
@@ -12,7 +13,7 @@ const RiderJobCard = ({ orderId, shopOrderId }) => {
   const handleInitiateDropoff = async () => {
     setLoading(true);
     try {
-      const response = await axios.post("http://localhost:8000/api/delivery/send-otp", 
+      const response = await axios.post(`${serverUrl}/api/delivery/send-otp`,
         { orderId, shopOrderId }, 
         { withCredentials: true }
       );
@@ -33,7 +34,7 @@ const RiderJobCard = ({ orderId, shopOrderId }) => {
 
     setLoading(true);
     try {
-      const response = await axios.post("http://localhost:8000/api/delivery/verify-otp", 
+      const response = await axios.post(`${serverUrl}/api/delivery/verify-otp`,
         { orderId, shopOrderId, inputOTP: otpInput }, 
         { withCredentials: true }
       );

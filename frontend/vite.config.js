@@ -19,6 +19,16 @@ export default defineConfig({
           });
         },
       },
+      '/socket.io': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+        ws: true,
+        configure(proxy) {
+          proxy.on('proxyReq', (proxyRequest) => {
+            proxyRequest.setHeader('origin', 'http://localhost:5173');
+          });
+        },
+      },
     },
   },
 })

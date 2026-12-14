@@ -21,7 +21,7 @@ const ItemRatingWidget = ({ itemId, subOrderId }) => {
     setSubmitting(true);
     try {
       const res = await axios.post(
-        'http://localhost:8000/api/orders/rate-item', 
+        `${serverUrl}/api/orders/rate-item`,
         { itemId, subOrderId, rating: selectedRating },
         { withCredentials: true }
       );
@@ -85,7 +85,7 @@ const UserOrderPage = () => {
       : (accepted ? "A cancellation charge equal to 50% of this shop's food subtotal applies. The remaining eligible paid amount, including its allocated delivery fee, will be refunded." : "The eligible paid amount for this shop order, including its allocated delivery fee, will be refunded.");
     if (!window.confirm(`Cancel ${shopOrder.shop?.name || "this shop order"}? ${explanation}`)) return;
     try {
-      const response = await axios.post("http://localhost:8000/api/orders/cancel-suborder", {
+      const response = await axios.post(`${serverUrl}/api/orders/cancel-suborder`, {
         masterOrderId: masterOrder._id,
         subOrderId: shopOrder._id,
       }, { withCredentials: true });

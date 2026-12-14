@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, useRef, useCallback } f
 import { useSelector } from 'react-redux';
 import { useLocation } from 'react-router-dom';
 import axios from 'axios';
-import { serverUrl } from '../config';
+import { serverUrl, socketUrl } from '../config';
 
 const SocketContext = createContext();
 
@@ -86,10 +86,6 @@ export const SocketProvider = ({ children }) => {
     setNotificationHasMore(false);
     setNotificationPage(1);
 
-    const SOCKET_URL = window.location.hostname === "localhost" 
-      ? "http://localhost:8000" 
-      : "https://vingo-food-delivery-backend-tbhw.onrender.com";
-
     let cancelled = false;
     let newSocket;
     const onNewOrderReceived = () => {
@@ -107,7 +103,7 @@ export const SocketProvider = ({ children }) => {
     const onSocketConnected = () => { void refreshNotifications(); };
     import('socket.io-client').then(({ io }) => {
       if (cancelled) return;
-      newSocket = io(SOCKET_URL, { withCredentials: true });
+      newSocket = io(socketUrl || undefined, { withCredentials: true });
       setSocketSession({ userId: userData._id.toString(), socket: newSocket });
       newSocket.emit('joinRoom', userData._id.toString());
       newSocket.emit('joinUserRoom', userData._id.toString());

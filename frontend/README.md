@@ -44,7 +44,7 @@ The Redux store combines three slices:
 - `owner`: the current shop and loading/error state.
 - `map`: coordinates and address persisted in `localStorage`.
 
-Most pages use Axios against `serverUrl` from `src/config.js`, sending cookies with `withCredentials: true` for protected calls. The URL is currently selected by hostname: `localhost` uses `http://localhost:8000`; other hosts use the configured production backend URL in source. Several existing pages also contain direct `localhost:8000` requests, so a non-local deployment should review those calls as well as the shared configuration.
+Backend requests and Socket.IO connections use the shared configuration in `src/config.js`. Production builds require `VITE_API_URL` to contain the backend origin (for example, `https://vingo-backend-ln9k.onrender.com`). Local development leaves the API base empty so Vite proxies `/api` and `/socket.io` to `http://localhost:8000`. Protected requests continue to send HTTP-only cookies with `withCredentials: true`.
 
 `SocketProvider` establishes a cookie-authenticated Socket.IO connection. It handles order and delivery events and keeps a persistent customer notification inbox synchronized with backend notification APIs. Delivery tracking subscribes to an authorized assignment room and receives live rider locations only while the assignment is active.
 

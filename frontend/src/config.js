@@ -1,5 +1,10 @@
-const configuredServerUrl = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '');
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, "");
 
-export const serverUrl = configuredServerUrl || (import.meta.env.DEV
-  ? ''
-  : 'https://vingo-food-delivery-backend-tbhw.onrender.com');
+if (import.meta.env.PROD && !configuredApiUrl) {
+  throw new Error("VITE_API_URL must be configured for production builds.");
+}
+
+export const serverUrl = configuredApiUrl || "";
+
+// API calls use Vite's /api proxy in development; Socket.IO shares that proxy.
+export const socketUrl = configuredApiUrl || "";

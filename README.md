@@ -81,7 +81,7 @@ npm install
 npm run dev
 ```
 
-The backend defaults to port `8000`; the Vite development server prints its local URL when it starts. In the current frontend configuration, requests from a `localhost` hostname target `http://localhost:8000`; other hostnames target the backend URL defined in `frontend/src/config.js`. For deployment to a different backend, update that application configuration as part of deployment setup.
+The backend defaults to port `8000`; the Vite development server prints its local URL when it starts. Production frontend builds require `VITE_API_URL` to be set to the deployed backend origin. For local development, Vite proxies `/api` and `/socket.io` to `http://localhost:8000`.
 
 ## Documentation
 

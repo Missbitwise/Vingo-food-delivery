@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { io } from 'socket.io-client';
 import { useLocation } from 'react-router-dom';
+import { socketUrl } from '../config';
 
 export const useSocket = (userId) => {
   const [socket, setSocket] = useState(null);
@@ -11,7 +12,7 @@ export const useSocket = (userId) => {
   useEffect(() => {
     if (!userId) return;
 
-    const socketInstance = io('http://localhost:8000');
+    const socketInstance = io(socketUrl || undefined, { withCredentials: true });
     setSocket(socketInstance);
 
     socketInstance.emit('joinRoom', userId.toString());
