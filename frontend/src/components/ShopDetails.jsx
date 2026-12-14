@@ -30,16 +30,10 @@ function ShopDetails() {
     const fetchShopAndItems = async () => {
       setLoading(true);
       setLoadError("");
-      if (!currentCity || currentCity === "Unknown Location") {
-        setShop(null);
-        setShopItems([]);
-        setLoading(false);
-        return;
-      }
       setShop(null);
       setShopItems([]);
       try {
-        const { data } = await axios.get(`${serverUrl}/api/v1/shops/${shopId}/menu`, { params: { city: currentCity } });
+        const { data } = await axios.get(`${serverUrl}/api/v1/shops/${shopId}/menu`, { params: currentCity ? { city: currentCity } : {} });
         if (!active) return;
         setShop(data?.shop || null);
         setShopItems(Array.isArray(data?.items) ? data.items : []);
