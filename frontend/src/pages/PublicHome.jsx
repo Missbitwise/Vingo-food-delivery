@@ -6,6 +6,7 @@ import { FaArrowRight, FaBiking, FaStore } from 'react-icons/fa';
 import { serverUrl } from '../config';
 import { setSelectedCity } from '../redux/user.Slice';
 import Hero from '../components/Hero.jsx';
+import FoodDiscoveryPreview from '../components/FoodDiscoveryPreview.jsx';
 
 const normalizeCity = (city) => String(city || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('en-IN');
 
@@ -22,6 +23,7 @@ export default function PublicHome() {
   const [shopsLoading, setShopsLoading] = useState(true);
   const [shopsError, setShopsError] = useState('');
   const [shopsRetry, setShopsRetry] = useState(0);
+  const requestedCity = cities.find((city) => normalizeCity(city) === normalizeCity(currentCity));
 
   useEffect(() => {
     let active = true;
@@ -41,11 +43,8 @@ export default function PublicHome() {
 
   useEffect(() => {
     let active = true;
-    const requestedCity = cities.find((city) => normalizeCity(city) === normalizeCity(currentCity));
     if (!citiesLoaded) return () => { active = false; };
 
-    setShopsLoading(true);
-    setShopsError('');
     axios.get(`${serverUrl}/api/v1/shops/all`, { params: requestedCity ? { city: requestedCity, limit: 8 } : { limit: 8 } })
       .then(({ data }) => {
         if (!active) return;
@@ -62,7 +61,7 @@ export default function PublicHome() {
       })
       .finally(() => { if (active) setShopsLoading(false); });
     return () => { active = false; };
-  }, [currentCity, cities, citiesLoaded, shopsRetry]);
+  }, [currentCity, cities, citiesLoaded, shopsRetry, requestedCity]);
 
   const selectCity = (city) => {
     const supported = cities.find((entry) => normalizeCity(entry) === normalizeCity(city));
@@ -76,6 +75,7 @@ export default function PublicHome() {
 
   return <main className="min-h-screen bg-[#fff9f6] text-[#24211f]">
     <Hero />
+    <FoodDiscoveryPreview />
 
     <section id="shops" className="scroll-mt-6 bg-white px-5 py-16 md:px-10">
       <div className="mx-auto max-w-7xl">
@@ -89,8 +89,8 @@ export default function PublicHome() {
           </button>
         </div>
 
-        {citiesLoaded && (shopsLoading || (cities.some((city) => normalizeCity(city) === normalizeCity(currentCity)) && normalizeCity(shopsCity) !== normalizeCity(currentCity))) ? <p className="py-10 text-gray-500" role="status">Finding shops {currentCity ? `in ${currentCity}` : 'across supported cities'}…</p>
-          : shopsError ? <div className="rounded-2xl bg-orange-50 p-8 text-gray-700" role="alert">{shopsError}<button type="button" onClick={() => setShopsRetry((retry) => retry + 1)} className="ml-3 font-bold text-[#ff4d2d]">Try again</button></div>
+        {shopsLoading || normalizeCity(shopsCity) !== normalizeCity(requestedCity) ? <p className="py-10 text-gray-500" role="status">Finding shops {currentCity ? `in ${currentCity}` : 'across supported cities'}…</p>
+          : shopsError ? <div className="rounded-2xl bg-orange-50 p-8 text-gray-700" role="alert">{shopsError}<button type="button" onClick={() => { setShopsLoading(true); setShopsError(''); setShopsRetry((retry) => retry + 1); }} className="ml-3 font-bold text-[#ff4d2d]">Try again</button></div>
             : shops.length ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{shops.map((shop) => <button key={shop._id} type="button" onClick={() => navigate(`/shop/${shop._id}`)} className="overflow-hidden rounded-3xl bg-[#fff9f6] text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff4d2d]"><img src={shop.image} alt={shop.name} loading="lazy" className="h-48 w-full object-cover"/><div className="p-5"><h3 className="text-lg font-extrabold">{shop.name}</h3><p className="mt-1 text-sm text-gray-500">{shop.address || shop.city}{shop.state ? ` · ${shop.state}` : ''}</p><span className="mt-4 inline-flex items-center gap-2 font-bold text-[#ff4d2d]">View menu <FaArrowRight size={12}/></span></div></button>)}</div>
               : <div className="rounded-2xl bg-[#fff9f6] p-8 text-gray-600">{cities.some((city) => normalizeCity(city) === normalizeCity(currentCity)) ? `No shops are listed in ${currentCity} yet.` : 'No shops are listed yet. Choose a supported city to narrow discovery.'}</div>}
       </div>
