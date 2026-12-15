@@ -17,6 +17,7 @@ const SignUp = lazy(() => import('./pages/signUp'));
 const SignIn = lazy(() => import('./pages/signIn'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const Home = lazy(() => import('./pages/Home'));
+const UserDashboard = lazy(() => import('./components/UserDashboard'));
 const CreateEditShop = lazy(() => import('./pages/CreateEditShop'));
 const AddItem = lazy(() => import('./pages/AddItem'));
 const EditItem = lazy(() => import('./pages/EditItem'));
@@ -94,6 +95,7 @@ function App() {
           <Route path="/signup" element={!userData ? <SignUp /> : <Navigate to="/home" replace />} />
           <Route path="/signin" element={!userData ? <SignIn /> : <Navigate to="/home" replace />} />
           <Route path="/home" element={userData && isDeliveryBoy ? <Navigate to="/delivery/dashboard" replace /> : <Home />} />
+          <Route path="/discover" element={<UserDashboard />} />
           <Route path="/create-edit-shop" element={requireAuth(<CreateEditShop />, ['owner'])} />
           <Route path="/add-item" element={requireAuth(<AddItem />, ['owner'])} />
           <Route path="/edit-item/:itemId" element={requireAuth(<EditItem />, ['owner'])} />
