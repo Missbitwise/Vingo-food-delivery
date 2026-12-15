@@ -1,6 +1,5 @@
-import React, { useRef, useState, useEffect } from 'react';
+import { useMemo, useRef, useState, useEffect } from 'react';
 import CategoryCard from './CategoryCard.jsx';
-import { categories } from '../category.js';
 import { FaChevronLeft, FaChevronRight, FaStar, FaBiking, FaStoreSlash, FaPlus, FaMinus, FaShoppingCart, FaTimes } from 'react-icons/fa';
 import axios from 'axios';
 import { useSelector, useDispatch } from 'react-redux'; 
@@ -8,6 +7,7 @@ import { serverUrl } from '../config';
 import { addToCart, decrementQuantity } from '../redux/user.Slice.js'; 
 import FoodItemImage from './FoodItemImage.jsx';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import useFoodDiscovery from '../hooks/useFoodDiscovery.js';
 
 const ShopSkeleton = () => (
   <div className="animate-pulse flex flex-col w-full">
@@ -32,27 +32,33 @@ const ItemSkeleton = () => (
 function UserDashboard() {
   const scrollRef = useRef(null);
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   
   const rawSearch = searchParams.get('search');
   const searchQuery = (rawSearch && rawSearch !== "null") ? rawSearch.toLowerCase().trim() : "";
 
   const [showLeft, setShowLeft] = useState(false);
   const [showRight, setShowRight] = useState(true);
+  const [visibleItemCount, setVisibleItemCount] = useState(16);
   const [allShops, setAllShops] = useState([]);
   const [loading, setLoading] = useState(true);
   const [shopsError, setShopsError] = useState("");
-  const [suggestedItems, setSuggestedItems] = useState([]);
-  const [itemsLoading, setItemsLoading] = useState(true);
-  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [shopsRetry, setShopsRetry] = useState(0);
+  const { currentCity, cartItem } = useSelector((state) => state.user || { cartItem: [] });
+  const { items: suggestedItems, loading: itemsLoading, error: itemsError, tryAgain: retryItems } = useFoodDiscovery(currentCity);
+  const selectedCategory = searchParams.get('category');
 
   const dispatch = useDispatch();
-  const { currentCity, cartItem } = useSelector((state) => state.user || { cartItem: [] });
 
   const getItemQty = (itemId) => {
     const item = cartItem.find((i) => i._id === itemId);
     return item ? item.quantity : 0;
   };
+
+  const categories = useMemo(() => [...new Map(suggestedItems
+    .filter((item) => item.category)
+    .map((item) => [item.category, { category: item.category, image: item.image, imageName: item.name }])).values()]
+    .sort((left, right) => left.category.localeCompare(right.category)), [suggestedItems]);
 
   const checkScroll = () => {
     if (scrollRef.current) {
@@ -80,14 +86,13 @@ function UserDashboard() {
     let active = true;
     const fetchHomeData = async () => {
       setLoading(true);
-      setItemsLoading(true);
       setShopsError("");
       try {
-        const params = currentCity && currentCity !== "Unknown Location" ? { city: currentCity } : {};
-        const { data } = await axios.get(`${serverUrl}/api/v1/shops/city-home`, { params });
+        const params = currentCity && currentCity !== "Unknown Location" ? { city: currentCity, limit: 8 } : { limit: 8 };
+        const { data } = await axios.get(`${serverUrl}/api/v1/shops/all`, { params });
         if (!active) return;
-        setAllShops(Array.isArray(data?.shops) ? data.shops : []);
-        setSuggestedItems(Array.isArray(data?.catalogue) ? data.catalogue : []);
+        if (!Array.isArray(data)) throw new Error('The shop list has an unexpected format.');
+        setAllShops(data);
       } catch (error) {
         if (active) {
           console.error("Dashboard Fetch Error:", error);
@@ -96,13 +101,12 @@ function UserDashboard() {
       } finally {
         if (active) {
           setLoading(false);
-          setItemsLoading(false);
         }
       }
     };
     fetchHomeData();
     return () => { active = false; };
-  }, [currentCity]);
+  }, [currentCity, shopsRetry]);
 
   let filteredItems = (selectedCategory && selectedCategory !== "null")
     ? suggestedItems.filter(item => item.category?.toLowerCase() === selectedCategory.toLowerCase())
@@ -119,16 +123,12 @@ function UserDashboard() {
   return (
     <div className='w-full flex flex-col items-center bg-[#fff9f6] pb-20 px-4 pt-11 -mt-10 relative z-10'>
       <div className="w-full max-w-6xl">
-        <div className="flex justify-between items-center mb-5">
-          <h1 className='text-gray-800 text-2xl font-bold'>Inspiration for your first order</h1>
-          {selectedCategory && selectedCategory !== "null" && (
-            <button 
-              onClick={() => setSelectedCategory(null)}
-              className="flex items-center gap-1.5 text-xs font-bold text-[#ff4d2d] bg-orange-50 px-3 py-1.5 rounded-full hover:bg-orange-100 transition-colors"
-            >
-              Show All Items <FaTimes size={10} />
-            </button>
-          )}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            {selectedCategory && <button type="button" onClick={() => navigate('/discover')} className="mb-2 rounded-full border border-orange-200 bg-white px-4 py-2 text-sm font-bold text-[#ff4d2d] shadow-sm">Back to Dashboard</button>}
+            <h1 className='text-gray-800 text-2xl font-bold'>{selectedCategory ? `${selectedCategory} dishes` : 'Explore food and cuisines'}</h1>
+          </div>
+          {selectedCategory && <button type="button" onClick={() => navigate('/discover')} className="text-sm font-bold text-[#ff4d2d]">Show all food <FaTimes className="ml-1 inline" size={10} /></button>}
         </div>
 
         <div className='relative group'>
@@ -136,18 +136,22 @@ function UserDashboard() {
             <button onClick={() => scroll('left')} className='absolute left-[-15px] top-1/2 -translate-y-1/2 z-20 p-3 rounded-full bg-white shadow-xl text-[#ff4d2d]'><FaChevronLeft /></button>
           )}
           <div ref={scrollRef} className='flex overflow-x-auto gap-4 py-4 no-scrollbar scroll-smooth'>
-            {categories?.map((cate, i) => {
+            {categories.map((cate) => {
               const isSelected = selectedCategory?.toLowerCase() === cate.category?.toLowerCase();
               return (
                 <div 
-                  key={i} 
+                  key={cate.category}
                   className={`rounded-2xl transition-all duration-300 shrink-0 ${
                     isSelected ? 'ring-4 ring-[#ff4d2d] scale-95 shadow-inner' : 'hover:scale-105'
                   }`}
                 >
                   <CategoryCard 
                     data={cate} 
-                    onClick={() => setSelectedCategory(isSelected ? null : cate.category)} 
+                    onClick={() => setSearchParams((params) => {
+                      if (isSelected) params.delete('category');
+                      else params.set('category', cate.category);
+                      return params;
+                    })}
                   />
                 </div>
               );
@@ -171,7 +175,7 @@ function UserDashboard() {
               <ShopSkeleton />
             </>
           ) : shopsError ? (
-            <div className="col-span-full text-center py-10 text-red-600" role="alert">{shopsError}</div>
+            <div className="col-span-full text-center py-10 text-red-600" role="alert">{shopsError}<button type="button" onClick={() => { setLoading(true); setShopsError(''); setShopsRetry((value) => value + 1); }} className="ml-3 font-bold text-[#ff4d2d]">Try again</button></div>
           ) : allShops.length > 0 ? (
             allShops.map((shop) => (
               <div 
@@ -217,11 +221,12 @@ function UserDashboard() {
               <ItemSkeleton />
             </>
           ) : filteredItems.length > 0 ? (
-            filteredItems.map((item) => {
+            filteredItems.slice(0, visibleItemCount).map((item) => {
               const itemQty = item._id ? getItemQty(item._id) : 0;
               return (
                 <div 
-                  key={item.catalogueKey || item.name} 
+                  key={item._id || item.catalogueKey || item.name}
+                  onClick={() => item.shop?._id && navigate(`/shop/${item.shop._id}`)}
                   className="group bg-white rounded-3xl p-3 border border-transparent shadow-sm hover:shadow-xl hover:border-[#ff4d2d]/40 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer"
                 >
                   <div className="relative h-44 w-full rounded-2xl overflow-hidden">
@@ -258,6 +263,10 @@ function UserDashboard() {
                 </div>
               );
             })
+          ) : itemsError ? (
+            <div className="col-span-full rounded-2xl bg-white p-6 text-center text-gray-700" role="alert">
+              {itemsError}<button type="button" onClick={retryItems} className="ml-3 font-bold text-[#ff4d2d]">Try again</button>
+            </div>
           ) : (
             <p className="col-span-full text-center py-12 text-gray-400 text-sm">
               {searchQuery 
@@ -267,6 +276,13 @@ function UserDashboard() {
             </p>
           )}
         </div>
+        {!itemsLoading && !itemsError && filteredItems.length > visibleItemCount && (
+          <div className="mt-8 text-center">
+            <button type="button" onClick={() => setVisibleItemCount((count) => count + 16)} className="rounded-full border border-orange-200 bg-white px-6 py-3 font-bold text-[#ff4d2d] shadow-sm hover:bg-orange-50">
+              Show more food ({filteredItems.length - visibleItemCount} remaining)
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
