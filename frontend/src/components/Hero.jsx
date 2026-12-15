@@ -51,7 +51,7 @@ export default function Hero() {
       <div className="vingo-hero__copy" id="about">
         <h1 id="vingo-hero-title">Your Favorite<br />Food, On the<br />Way!</h1>
         <p>Discover great local restaurants, explore delicious food, and get your favorite meals delivered to your doorstep. Vingo brings customers, restaurants, and delivery partners together for a convenient food delivery experience.</p>
-        <button type="button" className="vingo-hero__explore" onClick={() => navigate('/home')}>
+        <button type="button" className="vingo-hero__explore" onClick={() => navigate('/discover')}>
           Explore More Food <FaArrowRight aria-hidden="true" />
         </button>
       </div>
