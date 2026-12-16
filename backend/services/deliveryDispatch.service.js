@@ -7,14 +7,14 @@ import { ownedSubOrderFilter } from "../utils/accessControl.js";
 import logger from "../config/logger.js";
 import { enqueueCustomerNotification } from "./customerNotification.service.js";
 
-const riderFilter = { role: { $in: [/^delivery$/i, /^deliveryboy$/i] } };
+const riderFilter = { role: { $in: [/^delivery$/i, /^deliveryboy$/i] }, verificationStatus: "approved" };
 const id = (value) => String(value?._id || value);
 const ACCEPTANCE_WINDOW_MS = (() => {
   const value = Number(process.env.DELIVERY_ASSIGNMENT_ACCEPTANCE_WINDOW_MS || 60_000);
   return Number.isFinite(value) && value >= 10_000 && value <= 15 * 60_000 ? value : 60_000;
 })();
 const dispatchBackoffMs = (attempt) => Math.min(15_000 * (2 ** Math.min(Number(attempt) || 0, 5)), 8 * 60_000);
-const findEligibleRiders = async (UserModel, declined, io) => {
+export const findEligibleRiders = async (UserModel, declined, io) => {
   const riders = await UserModel.find({
     ...riderFilter,
     _id: { $nin: declined },
@@ -77,6 +77,11 @@ export const broadcastPendingAssignment = async ({ assignmentId, io, AssignmentM
     const notResponded = (assigned.unresponsiveRiders || []).map(id);
     const excludedRiders = [...new Set([...declined, ...notResponded])];
     let driverIds = (assigned.broadcasted || []).map(id).filter((riderId) => !excludedRiders.includes(riderId));
+    if (driverIds.length) {
+      const existingEligible = await UserModel.find({ ...riderFilter, _id: { $in: driverIds }, $or: [{ activeDeliveryAssignment: null }, { activeDeliveryAssignment: { $exists: false } }] }).select("_id").lean();
+      const eligibleIds = new Set(existingEligible.map((rider) => id(rider._id)));
+      driverIds = driverIds.filter((riderId) => eligibleIds.has(riderId));
+    }
     if (!driverIds.length) {
       driverIds = await findEligibleRiders(UserModel, excludedRiders, io);
       if (!driverIds.length) {
