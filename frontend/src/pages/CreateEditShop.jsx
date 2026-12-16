@@ -117,6 +117,7 @@ const handleSubmit = async (e) => {
                     <div className="text-3xl font-extrabold text-gray-900">
                         {myShopData ? "Edit Shop" : "Add Shop"} 
                     </div>
+                {myShopData?.verificationStatus !== 'approved' && <p className={`mt-3 rounded-lg p-3 text-sm ${myShopData?.verificationStatus === 'rejected' ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900'}`} role='status'>{myShopData?.verificationStatus === 'rejected' ? `Your shop application was rejected. ${myShopData.verificationReason || ''}` : 'Your shop is awaiting verification and will stay hidden from customers until Vingo approves it.'}</p>}
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-5">
