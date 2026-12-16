@@ -6,9 +6,11 @@ import OwnerItemCard from './OwnerItemCard';
 
 function OwnerDashboard() { 
   const { myShopData, loading, error } = useSelector((state) => state.owner);
+  const { userData } = useSelector((state) => state.user);
   const navigate = useNavigate();
 
   const shopExists = !!(myShopData && (myShopData._id || myShopData.id));
+  const verificationStatus = myShopData?.verificationStatus || userData?.verificationStatus || 'pending';
 
   if (loading) {
     return (
@@ -39,6 +41,7 @@ function OwnerDashboard() {
         <div className='flex justify-center items-center p-4 sm:p-6 w-full mt-10'>
           <div className='w-full max-w-md bg-white shadow-lg rounded-2xl p-8 border border-gray-100 hover:shadow-xl transition-shadow duration-300'>
             <div className='flex flex-col items-center text-center'>
+              {verificationStatus !== 'approved' && <p className='mb-5 rounded-lg bg-amber-50 p-3 text-sm text-amber-900' role='status'>Your owner account is awaiting shop verification. Finish your shop details to submit the application.</p>}
               <FaUtensils className='text-[#ff4d2d] w-16 h-16 sm:w-20 sm:h-20 mb-4' />
               <h2 className='text-2xl font-bold text-gray-800 mb-2'>Add Your Restaurant</h2>
               <p className='text-gray-500 mb-6'>Join our platform and reach more customers.</p>
@@ -57,6 +60,11 @@ function OwnerDashboard() {
             <FaUtensils className='text-[#ff4d2d] w-10 h-10' />
             Welcome to {myShopData.name}
           </h1>
+
+          {verificationStatus !== 'approved' && <div className={`w-full max-w-3xl rounded-xl border p-4 text-sm ${verificationStatus === 'rejected' ? 'border-red-200 bg-red-50 text-red-800' : 'border-amber-200 bg-amber-50 text-amber-900'}`} role='status'>
+            <strong>{verificationStatus === 'rejected' ? 'Shop application needs attention' : 'Shop awaiting verification'}</strong>
+            <p className='mt-1'>{verificationStatus === 'rejected' ? (myShopData?.verificationReason || 'Your shop is not visible to customers while its application is rejected.') : 'Your account has been created successfully! Your shop is currently awaiting verification. Once your shop is verified and approved by Vingo, it will become visible to customers.'}</p>
+          </div>}
 
           <div className='bg-white shadow-lg rounded-xl overflow-hidden border border-orange-100 w-full max-w-3xl relative'>
             <div 
@@ -80,7 +88,7 @@ function OwnerDashboard() {
             </div>
           </div>
 
-          <div className='w-full max-w-3xl mt-4'>
+          {verificationStatus === 'approved' && <div className='w-full max-w-3xl mt-4'>
             <div className='flex justify-between items-center mb-6'>
               <h3 className="text-xl font-bold text-gray-800">Your Menu</h3>
               <button 
@@ -108,7 +116,7 @@ function OwnerDashboard() {
                 ))}
               </div>
             )}
-          </div>
+          </div>}
         </div>
       )}
     </div>
