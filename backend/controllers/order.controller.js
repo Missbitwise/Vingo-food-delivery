@@ -400,8 +400,12 @@ export const rejectShopSubOrder = async (req, res) => {
 // ==========================================
 export const getAvailableJobs = async (req, res) => {
   try {
-    const assignments = await DeliveryAssignment.find(availableAssignmentsFilter(req.user._id))
-      .select("_id order shop shopOrderId createdAt acceptanceExpiresAt").populate({ path: "shop", select: "name address city" }).sort({ createdAt: -1 }).lean();
+    const rider = await User.findById(req.user._id).select("verificationStatus").lean();
+    const isApprovedRider = rider?.verificationStatus === "approved";
+    const assignments = isApprovedRider
+      ? await DeliveryAssignment.find(availableAssignmentsFilter(req.user._id))
+        .select("_id order shop shopOrderId createdAt acceptanceExpiresAt").populate({ path: "shop", select: "name address city" }).sort({ createdAt: -1 }).lean()
+      : [];
     const jobs = [];
     for (const assignment of assignments) {
       const order = await Order.findOne({ _id: assignment.order, shopOrders: { $elemMatch: { _id: assignment.shopOrderId, status: "Out for Delivery", deliveryBoy: null } } })
