@@ -1,5 +1,7 @@
 const GOOGLE_TOKEN_INFO_URL = "https://oauth2.googleapis.com/tokeninfo";
 const GOOGLE_ISSUERS = new Set(["accounts.google.com", "https://accounts.google.com"]);
+export const isConfiguredAdminIdentity = (verifiedEmail, configuredEmail = process.env.ADMIN_EMAIL || "urmilarajapurkar953@gmail.com") =>
+  String(verifiedEmail || "").trim().toLowerCase() === String(configuredEmail || "").trim().toLowerCase();
 
 /** Verify a Google ID token with Google's token-info endpoint and return only verified identity claims. */
 export async function verifyGoogleIdentity(idToken, fetchImpl = fetch) {
