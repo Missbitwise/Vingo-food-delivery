@@ -129,14 +129,15 @@ test("production configuration reports missing names without including configure
   assert.equal(result.issues.join(" ").includes("secret-value-that-must-not-be-printed"), false);
 });
 
-test("production configuration accepts complete settings and leaves Google sign-in optional", () => {
+test("production configuration accepts complete settings with verified admin identity", () => {
   const result = validateEnvironment({
     NODE_ENV: "production", PORT: "8000", LOG_LEVEL: "info",
     MONGO_URL: "mongodb+srv://user:password@example.mongodb.net/vingo",
     JWT_SECRET: "j".repeat(40), OTP_HMAC_SECRET: "o".repeat(40),
     CLIENT_ORIGINS: "https://staging.example.com,https://admin.example.com",
     RAZORPAY_KEY_ID: "rzp_test_key", RAZORPAY_KEY_SECRET: "razorpay-secret", RAZORPAY_WEBHOOK_SECRET: "webhook-secret",
-    EMAIL: "mailer@example.com", PASS: "mail-password",
+    EMAIL: "mailer@example.com", PASS: "mail-password", GOOGLE_CLIENT_ID: "google-client-id",
+    ADMIN_EMAIL: "urmilarajapurkar953@gmail.com",
     CLOUDINARY_CLOUD_NAME: "cloud", CLOUDINARY_API_KEY: "cloud-key", CLOUDINARY_API_SECRET: "cloud-secret",
   });
   assert.equal(result.valid, true, result.issues.join("; "));
