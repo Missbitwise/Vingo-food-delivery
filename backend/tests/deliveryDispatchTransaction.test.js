@@ -1,9 +1,16 @@
 ﻿import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
-import { dispatchShopOrder, broadcastPendingAssignment, recoverPendingDeliveryDispatches } from '../services/deliveryDispatch.service.js';
+import { dispatchShopOrder, broadcastPendingAssignment, recoverPendingDeliveryDispatches, findEligibleRiders } from '../services/deliveryDispatch.service.js';
 
 const ids = { order: '64b000000000000000000001', sub: '64b000000000000000000002', shop: '64c000000000000000000002', owner: '64a000000000000000000002', rider: '64a000000000000000000003' };
+
+test('delivery assignment fanout queries only approved rider accounts', async () => {
+  let filter;
+  const riders = await findEligibleRiders({ find(query) { filter = query; return { select() { return this; }, lean: async () => [{ _id: ids.rider }] }; } }, [], null);
+  assert.equal(filter.verificationStatus, 'approved');
+  assert.equal(riders[0], ids.rider);
+});
 const orderDoc = () => {
   const subs = [{ _id: ids.sub, owner: ids.owner, shop: ids.shop, status: 'Preparing', subTotal: 120 }];
   subs.id = (id) => subs.find((sub) => String(sub._id) === String(id));
