@@ -9,7 +9,7 @@ const modelsForCity = (cities) => {
   const models = {
     Shop: {
       distinct: async () => cities,
-      find: () => ({ select() { return this; }, lean: async () => [{ _id: ids.shop, city: "New Delhi", owner: ids.owner }] }),
+      find: () => ({ select() { return this; }, lean: async () => [{ _id: ids.shop, city: "New Delhi", owner: ids.owner, verificationStatus: "approved" }] }),
     },
     Item: {
       find: () => {
