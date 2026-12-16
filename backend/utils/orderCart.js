@@ -52,6 +52,7 @@ export const validateOrderCartRecords = (lines, databaseItems, databaseShops, se
   for (const shopId of new Set(lines.map((line) => line.shop))) {
     const shop = shopById.get(shopId);
     if (!shop) return { error: "A shop in your cart no longer exists. Refresh your cart and try again." };
+    if (shop.verificationStatus !== "approved") return { error: "A shop in your cart is awaiting verification and cannot receive orders yet." };
     if (normalizeFoodCity(shop.city) !== normalizeFoodCity(selectedCity)) {
       return { error: `Your cart contains a shop outside ${selectedCity}. Switch cities and rebuild your cart.` };
     }
