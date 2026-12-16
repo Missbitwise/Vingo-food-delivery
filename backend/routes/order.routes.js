@@ -1,6 +1,6 @@
 import express from "express";
 import isAuth from "../middleware/isAuth.js"; 
-import authorizeRoles from "../middleware/authorizeRoles.js";
+import authorizeRoles, { requireApprovedBusiness } from "../middleware/authorizeRoles.js";
 import { 
   placeOrder, 
   validateCityCart,
@@ -26,8 +26,8 @@ orderRouter.get("/tracking-location/:masterOrderId/:subOrderId", isAuth, authori
 orderRouter.post("/cancel-suborder", isAuth, authorizeRoles("user"), validateRequest(cancelSubOrderSchema), cancelCustomerSubOrder);
 orderRouter.get("/owner-dashboard", isAuth, authorizeRoles("owner"), getOwnerShopOrders);
 
-orderRouter.put("/update-status", isAuth, authorizeRoles("owner"), validateRequest(updateOrderStatusSchema), updateSubOrderStatus);
-orderRouter.post("/reject-suborder", isAuth, authorizeRoles("owner"), validateRequest(cancelSubOrderSchema), rejectShopSubOrder);
+orderRouter.put("/update-status", isAuth, authorizeRoles("owner"), requireApprovedBusiness("owner"), validateRequest(updateOrderStatusSchema), updateSubOrderStatus);
+orderRouter.post("/reject-suborder", isAuth, authorizeRoles("owner"), requireApprovedBusiness("owner"), validateRequest(cancelSubOrderSchema), rejectShopSubOrder);
 
 orderRouter.post("/rate-item", isAuth, authorizeRoles("user"), validateRequest(rateItemSchema), rateItem);
 orderRouter.get("/rider-history", isAuth, authorizeRoles("deliveryBoy"), getRiderDeliveryHistory);
