@@ -26,7 +26,8 @@ async function seedDemoData() {
           $set: {
             fullName: ownerName,
             mobile: "9000000000",
-            role: "owner"
+            role: "owner",
+            verificationStatus: "approved"
           }
         },
         { upsert: true, returnDocument: "after", runValidators: true, setDefaultsOnInsert: true }
@@ -41,7 +42,8 @@ async function seedDemoData() {
             owner: owner._id,
             city: cityData.city,
             state: cityData.state,
-            address: shopData.address
+            address: shopData.address,
+            verificationStatus: "approved"
           }
         },
         { upsert: true, returnDocument: "after", runValidators: true, setDefaultsOnInsert: true }
