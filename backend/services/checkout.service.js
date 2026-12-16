@@ -19,7 +19,7 @@ export const loadValidatedOrderCart = async (items, selectedCity, models = { Ite
   const databaseItems = await models.Item.find({ _id: { $in: lines.map((line) => line.product) } })
     .select("name shop price isAvailable").lean();
   const shopIds = [...new Set(lines.map((line) => line.shop))];
-  const databaseShops = await models.Shop.find({ _id: { $in: shopIds } }).select("city owner").lean();
+  const databaseShops = await models.Shop.find({ _id: { $in: shopIds }, verificationStatus: "approved" }).select("city owner verificationStatus").lean();
   return validateOrderCartRecords(lines, databaseItems, databaseShops, selectedCity);
 };
 
