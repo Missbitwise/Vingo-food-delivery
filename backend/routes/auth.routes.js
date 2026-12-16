@@ -14,11 +14,22 @@ import { googleAuthRateLimit, otpSendRateLimit, otpVerifyRateLimit, passwordRese
 import isAuth from "../middleware/isAuth.js";
 import { clearAuthCookieOptions } from "../utils/authCookie.js";
 import { requireTrustedOrigin } from "../middleware/csrfProtection.js";
+import upload from "../middleware/multer.js";
+import fs from "node:fs";
 
 
 const authRouter = express.Router();
 
-authRouter.post("/signup", signUpRateLimit, validateRequest(signUpSchema), signUp);
+const signupImage = (req, res, next) => upload.single("shopImage")(req, res, (error) => {
+  if (error) return res.status(error.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({ message: error.message || "Invalid shop image upload." });
+  return next();
+});
+const signupValidation = (req, res, next) => {
+  const finish = () => { if (res.statusCode >= 400 && req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path); };
+  res.once("finish", finish);
+  return validateRequest(signUpSchema)(req, res, next);
+};
+authRouter.post("/signup", signUpRateLimit, signupImage, signupValidation, signUp);
 authRouter.post("/signin", signInRateLimit, validateRequest(signInSchema), signIn);
 // Preserve the legacy GET response for existing clients; new clients should use POST.
 authRouter.get("/signout", requireTrustedOrigin, (_req, res) => res.status(200).clearCookie("token", clearAuthCookieOptions).json({ message: "User signed out successfully" }));
