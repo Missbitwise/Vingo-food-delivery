@@ -33,6 +33,7 @@ const DeliveryBoy = () => {
 
   const { userData, loading } = useSelector((state) => state.user || {});
   const driverId = userData?._id;
+  const verificationStatus = userData?.verificationStatus || 'pending';
 
   useEffect(() => { localStorage.removeItem('current_active_delivery_run'); }, []);
 
@@ -352,6 +353,7 @@ const DeliveryBoy = () => {
   return (
     <div className="min-h-screen bg-gray-50 mt-[80px] pt-6 px-4 md:px-8 pb-12">
       <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {verificationStatus !== 'approved' && <div className={`lg:col-span-3 rounded-xl border p-4 text-sm ${verificationStatus === 'rejected' ? 'border-red-200 bg-red-50 text-red-800' : 'border-amber-200 bg-amber-50 text-amber-900'}`} role='status'><strong>{verificationStatus === 'rejected' ? 'Profile application rejected' : 'Profile awaiting verification'}</strong><p className='mt-1'>{verificationStatus === 'rejected' ? (userData?.verificationReason || 'You cannot accept delivery assignments while this profile is rejected.') : 'Your account has been created successfully! Your delivery partner profile is awaiting verification. You will be able to accept delivery assignments once your profile is approved.'}</p></div>}
         
         <div className="lg:col-span-2 flex flex-col gap-6">
           <div className="flex items-center justify-between border-b border-gray-200 pb-4">
