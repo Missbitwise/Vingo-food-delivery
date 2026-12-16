@@ -18,7 +18,7 @@ export const openApiSpec = {
   servers: [{ url: "/", description: "Current backend host" }],
   tags: [
     { name: "Authentication" }, { name: "Users" }, { name: "Shops" }, { name: "Food items" },
-    { name: "Orders" }, { name: "Delivery" }, { name: "Payments" }, { name: "Notifications" }, { name: "Health" },
+    { name: "Orders" }, { name: "Delivery" }, { name: "Payments" }, { name: "Notifications" }, { name: "Administration" }, { name: "Health" },
   ],
   components: {
     securitySchemes: { cookieAuth: { type: "apiKey", in: "cookie", name: "token", description: "JWT set by signup/signin in an HTTP-only cookie." } },
@@ -30,7 +30,9 @@ export const openApiSpec = {
       } },
       AuthCredentials: { type: "object", required: ["email", "password"], properties: { email: { type: "string", format: "email" }, password: { type: "string", minLength: 1, maxLength: 128 } } },
       SignUp: { allOf: [{ $ref: "#/components/schemas/AuthCredentials" }, { type: "object", required: ["fullName", "mobile"], properties: {
-        fullName: { type: "string", minLength: 1, maxLength: 120 }, password: { type: "string", minLength: 6, maxLength: 128 }, mobile: { type: "string", pattern: "^\\d{10}$" }, role: { type: "string", enum: ["user"], description: "Optional compatibility field; public registration always creates a customer." },
+        fullName: { type: "string", minLength: 1, maxLength: 120 }, password: { type: "string", minLength: 6, maxLength: 128 }, mobile: { type: "string", pattern: "^\\d{10}$" }, role: { type: "string", enum: ["user", "owner", "deliveryBoy"], description: "Public roles only. Owner and delivery partner registrations require their profile fields and start pending; admin is never public." },
+        shopName: { type: "string", maxLength: 160 }, shopAddress: { type: "string", maxLength: 500 }, shopCity: { type: "string", maxLength: 120 }, shopState: { type: "string", maxLength: 120 }, shopImage: { type: "string", format: "binary" },
+        address: { type: "string", maxLength: 500 }, vehicleType: { type: "string", maxLength: 80 }, vehicleRegistration: { type: "string", maxLength: 40 }, identityDocument: { type: "string", maxLength: 80 },
       } }] },
       Email: { type: "object", required: ["email"], properties: { email: { type: "string", format: "email" } } },
       VerifyOtp: { type: "object", required: ["email", "otp"], properties: { email: { type: "string", format: "email" }, otp: { type: "string", pattern: "^\\d{6}$" } } },
@@ -69,6 +71,9 @@ export const openApiSpec = {
     "/api/auth/verify-otp": { post: op("Verify password reset OTP", ["Authentication"], { ...standardResponses(), 429: response("OTP verification limit exceeded") }, { requestBody: body("VerifyOtp"), description: "At most five guesses are accepted for one issued OTP. A successful verification is consumed once." }) },
     "/api/auth/reset-password": { post: op("Reset password after OTP verification and revoke existing access tokens", ["Authentication"], { ...standardResponses(), 429: response("Password reset limit exceeded") }, { requestBody: body("ResetPassword") }) },
     "/api/auth/google-auth": { post: op("Verify a Google ID token and create or sign in using verified identity claims", ["Authentication"], { ...standardResponses("User found/created; sets token cookie"), 401: response("Invalid, expired, unverified, or mismatched Google identity") }, { requestBody: body("GoogleAuth") }) },
+    "/api/admin/overview": { get: op("Get account and verification application totals", ["Administration"], standardResponses(), { security: secured, description: "Administrator role required." }) },
+    "/api/admin/applications": { get: op("List partner applications for review", ["Administration"], standardResponses(), { security: secured, description: "Administrator role required.", parameters: [{ in: "query", name: "role", required: true, schema: { type: "string", enum: ["owner", "deliveryBoy"] } }, { in: "query", name: "status", schema: { type: "string", enum: ["pending", "approved", "rejected", "all"] } }] }) },
+    "/api/admin/applications/{userId}": { patch: op("Approve or reject an owner or delivery partner application", ["Administration"], { ...standardResponses(), 403: response("Administrator role required"), 404: response("Application not found") }, { security: secured, description: "Administrator role required. Rejections require a reason.", parameters: [{ in: "path", name: "userId", required: true, schema: { type: "string", pattern: "^[a-fA-F0-9]{24}$" } }], requestBody: { required: true, content: json({ type: "object", required: ["status"], properties: { status: { type: "string", enum: ["approved", "rejected"] }, reason: { type: "string", maxLength: 1000 } }, additionalProperties: false }) } }) },
     "/api/user/current": { get: op("Get current authenticated user", ["Users"], standardResponses(), { security: secured }) },
     "/api/user/update-location": { post: op("Update authenticated user coordinates", ["Users"], standardResponses(), { security: secured, requestBody: { required: true, content: json({ type: "object", required: ["lat", "lon"], properties: { lat: { type: "number", minimum: -90, maximum: 90 }, lon: { type: "number", minimum: -180, maximum: 180 } } }) } }) },
     "/api/user/logout": { post: op("Revoke current account tokens and clear the token cookie", ["Users"], { ...standardResponses("Cookie cleared and existing tokens revoked"), 401: response("Authentication required") }, { security: secured }) },
