@@ -1,6 +1,6 @@
 import express from "express";
 import isAuth from "../middleware/isAuth.js";
-import authorizeRoles from "../middleware/authorizeRoles.js";
+import authorizeRoles, { requireApprovedBusiness } from "../middleware/authorizeRoles.js";
 import { itemUpload } from "../middleware/multer.js";
 import { 
   addItem, 
@@ -25,11 +25,11 @@ itemRouter.get("/city-items", validateRequest(cityItemsQuerySchema, ["query"]), 
 itemRouter.get("/catalogue", validateRequest(cityItemsQuerySchema, ["query"]), getApprovedFoodCatalogue);
 
 // Protected routes
-itemRouter.post("/add-item", isAuth, authorizeRoles("owner"), uploadItemImage, validateRequest(itemBodySchema), addItem);
-itemRouter.put("/edit-item/:itemId", isAuth, authorizeRoles("owner"), uploadItemImage, validateRequest(itemBodySchema), validateRequest(itemParamsSchema, ["params"]), editItem);
-itemRouter.post("/add", isAuth, authorizeRoles("owner"), uploadItemImage, validateRequest(itemBodySchema), addItem);
-itemRouter.put("/edit/:itemId", isAuth, authorizeRoles("owner"), uploadItemImage, validateRequest(itemBodySchema), validateRequest(itemParamsSchema, ["params"]), editItem);
+itemRouter.post("/add-item", isAuth, authorizeRoles("owner"), requireApprovedBusiness("owner"), uploadItemImage, validateRequest(itemBodySchema), addItem);
+itemRouter.put("/edit-item/:itemId", isAuth, authorizeRoles("owner"), requireApprovedBusiness("owner"), uploadItemImage, validateRequest(itemBodySchema), validateRequest(itemParamsSchema, ["params"]), editItem);
+itemRouter.post("/add", isAuth, authorizeRoles("owner"), requireApprovedBusiness("owner"), uploadItemImage, validateRequest(itemBodySchema), addItem);
+itemRouter.put("/edit/:itemId", isAuth, authorizeRoles("owner"), requireApprovedBusiness("owner"), uploadItemImage, validateRequest(itemBodySchema), validateRequest(itemParamsSchema, ["params"]), editItem);
 itemRouter.get("/get-by-id/:itemId", isAuth, validateRequest(itemParamsSchema, ["params"]), getItemById);
-itemRouter.delete("/:itemId", isAuth, authorizeRoles("owner"), validateRequest(itemParamsSchema, ["params"]), deleteItem);
+itemRouter.delete("/:itemId", isAuth, authorizeRoles("owner"), requireApprovedBusiness("owner"), validateRequest(itemParamsSchema, ["params"]), deleteItem);
 
 export default itemRouter;
