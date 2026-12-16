@@ -70,7 +70,7 @@ const invokeStatusUpdate = async (t, options = {}) => {
   const query = { select() { return this; }, session() { return this; }, lean: async () => [{ _id: ids.rider }] };
   const stubs = [
     mock.method(mongoose, 'startSession', async () => ({ withTransaction: async (work) => work(), endSession: async () => {} })),
-    mock.method(Order, 'findOne', async () => currentOrder),
+    mock.method(Order, 'findOne', () => ({ populate: async () => currentOrder })),
     mock.method(Order, 'findOneAndUpdate', async (filter) => { updateCalls.push(filter); return updatedOrder; }),
     mock.method(Order, 'findById', () => ({ populate: async () => updatedOrder })),
     mock.method(Payment, 'exists', async (queryArg) => { paymentQueries.push(queryArg); return options.paymentEvidence !== false; }),
