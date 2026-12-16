@@ -6,7 +6,7 @@ export const getCurrentUser = async (req, res) => {
         const userId = req.user?.id; 
         if (!userId) return res.status(401).json({ message: "No ID" });
 
-        const user = await User.findById(userId).select("fullName email mobile role location currentLocation");
+        const user = await User.findById(userId).select("fullName email mobile role location currentLocation verificationStatus verificationReason deliveryProfile");
         if (!user) return res.status(404).json({ message: "User not found" });
 
         return res.status(200).json({ user }); 
