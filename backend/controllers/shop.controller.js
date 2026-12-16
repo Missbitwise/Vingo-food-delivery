@@ -62,8 +62,8 @@ export const getAllShops = async (req, res) => {
         }
 
         const [shops, total] = await Promise.all([
-            Shop.find(hasCity ? cityMatchQuery(city) : {}).select(publicShopFields).sort({ _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
-            Shop.countDocuments(hasCity ? cityMatchQuery(city) : {}),
+            Shop.find({ ...(hasCity ? cityMatchQuery(city) : {}), verificationStatus: "approved" }).select(publicShopFields).sort({ _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
+            Shop.countDocuments({ ...(hasCity ? cityMatchQuery(city) : {}), verificationStatus: "approved" }),
         ]);
         setPublicCache(cacheKey, { shops, total });
         res.set({ "X-Total-Count": String(total), "X-Page": String(page), "X-Page-Size": String(limit) });
@@ -107,7 +107,7 @@ export const getCityHomeData = async (req, res) => {
             return res.status(200).json(cached);
         }
 
-        const shopFilter = hasCity ? cityMatchQuery(city) : {};
+        const shopFilter = { ...(hasCity ? cityMatchQuery(city) : {}), verificationStatus: "approved" };
         const [shops, totalShops, representativeShop] = await Promise.all([
             Shop.find(shopFilter).select(publicShopFields).sort({ _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
             Shop.countDocuments(shopFilter),
@@ -145,7 +145,7 @@ export const getShopMenu = async (req, res) => {
         const cached = getPublicCache(cacheKey);
         if (cached) return res.status(200).json(cached);
 
-        const shop = await Shop.findOne({ _id: shopId, ...(hasCity ? cityMatchQuery(city) : {}) })
+        const shop = await Shop.findOne({ _id: shopId, verificationStatus: "approved", ...(hasCity ? cityMatchQuery(city) : {}) })
             .select(publicShopFields)
             .lean();
         if (!shop) return res.status(404).json({ message: hasCity ? "Shop not found in the selected city." : "Shop not found." });
@@ -200,6 +200,7 @@ export const createEditShop = async (req, res) => {
                 name, city, state, address,
                 image: imageUrl,
                 owner: ownerId,
+                verificationStatus: "pending",
             });
         } else {
             shop = await Shop.findByIdAndUpdate(
@@ -228,7 +229,7 @@ export const createEditShop = async (req, res) => {
 export const getMyShop = async (req, res) => {
     try {
         const shop = await Shop.findOne({ owner: req.user._id })
-            .select("name image owner city state address items")
+            .select("name image owner city state address items verificationStatus verificationReason verificationReviewedAt")
             .populate("owner", "fullName email mobile role")
             .populate({ path: "items", select: "name image shop category price foodType", options: { sort: { name: 1 } } })
             .lean();
@@ -484,12 +485,12 @@ export const getItemsByCity = async (req, res) => {
         let shopIds;
         if (req.query.shopId) {
             if (!mongoose.isValidObjectId(req.query.shopId)) return res.status(200).json([]);
-            const shop = await Shop.findOne({ _id: req.query.shopId, ...cityMatchQuery(city) })
+            const shop = await Shop.findOne({ _id: req.query.shopId, verificationStatus: "approved", ...cityMatchQuery(city) })
                 .select("_id")
                 .lean();
             shopIds = shop ? [shop._id] : [];
         } else {
-            const shops = await Shop.find(cityMatchQuery(city))
+            const shops = await Shop.find({ verificationStatus: "approved", ...cityMatchQuery(city) })
                 .select("_id")
                 .lean();
             shopIds = shops.map((shop) => shop._id);
@@ -522,7 +523,7 @@ export const getApprovedFoodCatalogue = async (req, res) => {
         const cached = getPublicCache(cacheKey);
         if (cached) return res.status(200).json(cached);
 
-        const representativeShop = validCity ? await Shop.findOne(cityMatchQuery(city))
+        const representativeShop = validCity ? await Shop.findOne({ verificationStatus: "approved", ...cityMatchQuery(city) })
             .select("_id name image city")
             .sort({ _id: 1 })
             .lean() : null;
@@ -531,10 +532,11 @@ export const getApprovedFoodCatalogue = async (req, res) => {
                 .select(publicItemFields)
                 .sort({ name: 1 })
                 .lean() : [])
-            : await Item.find(approvedFoodItemFilter()).populate({ path: "shop", select: "_id name image city" }).select(publicItemFields).sort({ name: 1 }).lean();
+            : await Item.find(approvedFoodItemFilter()).populate({ path: "shop", match: { verificationStatus: "approved" }, select: "_id name image city" }).select(publicItemFields).sort({ name: 1 }).lean();
+        const publicItems = validCity ? items : items.filter((item) => item.shop);
         const catalogue = validCity
             ? buildApprovedFoodCatalogue(items.map((item) => ({ ...item, shop: representativeShop })), normalizeCity(city))
-            : buildGeneralFoodCatalogue(items);
+            : buildGeneralFoodCatalogue(publicItems);
         setPublicCache(cacheKey, catalogue);
         return res.status(200).json(catalogue);
     } catch (error) {
