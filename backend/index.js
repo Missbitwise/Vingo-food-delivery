@@ -27,6 +27,7 @@ import orderRouter from "./routes/order.routes.js";
 import deliveryRouter from "./routes/delivery.routes.js";
 import paymentRouter from "./routes/payment.routes.js";
 import notificationRouter from "./routes/notification.routes.js";
+import adminRouter from "./routes/admin.routes.js";
 import { createHealthRouter } from "./routes/health.routes.js";
 import { razorpayWebhook } from "./controllers/payment.controller.js";
 import { startPaymentReconciliationWorker, stopPaymentReconciliationWorker } from "./services/paymentReconciliation.worker.js";
@@ -73,9 +74,9 @@ io.use(async (socket, next) => {
     const token = readCookie(socket.handshake.headers.cookie, "token");
     if (!token) return next(new Error("Authentication required."));
     const claims = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(claims.id || claims._id).select("role tokenVersion").lean();
+    const user = await User.findById(claims.id || claims._id).select("role tokenVersion verificationStatus").lean();
     if (!user || Number(claims.tokenVersion || 0) !== Number(user.tokenVersion || 0)) return next(new Error("Authentication required."));
-    socket.data.user = { id: (claims.id || claims._id).toString(), role: user.role };
+    socket.data.user = { id: (claims.id || claims._id).toString(), role: user.role, verificationStatus: user.verificationStatus };
     return next();
   } catch {
     return next(new Error("Authentication required."));
@@ -106,7 +107,7 @@ io.on("connection", (socket) => {
     else logger.warn("Socket.IO user room join denied", { requestId: socket.id });
   });
   socket.on("joinDeliveryRoom", () => {
-    if (socket.data.user.role === "deliveryBoy") socket.join("delivery_drivers_room");
+    if (socket.data.user.role === "deliveryBoy" && socket.data.user.verificationStatus === "approved") socket.join("delivery_drivers_room");
     else logger.warn("Socket.IO delivery room join denied", { requestId: socket.id });
   });
   socket.on("disconnect", () => logger.debug("Socket.IO client disconnected"));
@@ -136,6 +137,7 @@ app.use("/api/v1/shops", shopRouter);
 app.use("/api/delivery", deliveryRouter);
 app.use("/api/payment", paymentRouter);
 app.use("/api/notifications", notificationRouter);
+app.use("/api/admin", adminRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
