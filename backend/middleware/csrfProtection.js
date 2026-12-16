@@ -18,7 +18,10 @@ export const requireTrustedOrigin = (req, res, next) => {
   let origin;
   try { origin = new URL(source).origin; }
   catch { return res.status(403).json({ success: false, code: "CSRF_ORIGIN_REJECTED", message: "Request origin is not allowed." }); }
-  if (originHeader === "null" || req.get("sec-fetch-site") === "cross-site" || !isAllowedRequestOrigin(origin, req)) {
+  // Sec-Fetch-Site reports cross-origin frontend/backend deployments as
+  // cross-site. The exact configured origin allowlist is the trust boundary;
+  // this browser metadata must not override an explicit allowlist match.
+  if (originHeader === "null" || !isAllowedRequestOrigin(origin, req)) {
     return res.status(403).json({ success: false, code: "CSRF_ORIGIN_REJECTED", message: "Request origin is not allowed." });
   }
   return next();
