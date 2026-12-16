@@ -32,6 +32,7 @@ const ShopDetails = lazy(() => import('./components/ShopDetails'));
 const SearchPage = lazy(() => import('./components/SearchPage'));
 const DeliveryHistory = lazy(() => import('./pages/DeliveryHistory'));
 const PublicHome = lazy(() => import('./pages/PublicHome'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 
 function App() {
   const location = useLocation();
@@ -41,6 +42,7 @@ function App() {
   const userRoleCleaned = String(userData?.role || userData?.user?.role || '').toLowerCase();
   const isOwner = userRoleCleaned === 'owner';
   const isDeliveryBoy = userRoleCleaned === 'delivery' || userRoleCleaned === 'deliveryboy';
+  const isAdmin = userRoleCleaned === 'admin';
 
   useGetCurrentUser();
   useGetCity();
@@ -72,7 +74,11 @@ function App() {
     }
   }, [userData, loading, isDeliveryBoy, location.pathname, navigate]);
 
-  const shouldHideNav = hideNavPaths.includes(location.pathname) || location.pathname.startsWith('/order-tracking');
+  useEffect(() => {
+    if (!loading && userData && isAdmin && location.pathname !== '/admin') navigate('/admin', { replace: true });
+  }, [userData, loading, isAdmin, location.pathname, navigate]);
+
+  const shouldHideNav = hideNavPaths.includes(location.pathname) || location.pathname === '/admin' || location.pathname.startsWith('/order-tracking');
 
   const requireAuth = (element, allowedRoles = ['user', 'owner', 'delivery', 'deliveryboy']) => {
     if (loading) return <div className="min-h-[50vh] animate-pulse bg-[#fff9f6]" aria-label="Checking session" />;
@@ -91,7 +97,7 @@ function App() {
       {location.pathname !== '/' && !shouldHideNav && <Nav />}
       <Suspense fallback={<div className="min-h-[50vh] animate-pulse bg-[#fff9f6]" aria-label="Loading page" />}>
         <Routes>
-          <Route path="/" element={userData && isDeliveryBoy ? <Navigate to="/delivery/dashboard" replace /> : <PublicHome />} />
+          <Route path="/" element={userData && isAdmin ? <Navigate to="/admin" replace /> : userData && isDeliveryBoy ? <Navigate to="/delivery/dashboard" replace /> : <PublicHome />} />
           <Route path="/signup" element={!userData ? <SignUp /> : <Navigate to="/home" replace />} />
           <Route path="/signin" element={!userData ? <SignIn /> : <Navigate to="/home" replace />} />
           <Route path="/home" element={userData && isDeliveryBoy ? <Navigate to="/delivery/dashboard" replace /> : <Home />} />
@@ -110,6 +116,7 @@ function App() {
           <Route path="/shop/:shopId" element={<ShopDetails />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/delivery-history" element={requireAuth(<DeliveryHistory />, ['delivery', 'deliveryboy'])} />
+          <Route path="/admin" element={requireAuth(<AdminDashboard />, ['admin'])} />
           <Route path="*" element={<div>404 - Not Found</div>} />
         </Routes>
       </Suspense>
