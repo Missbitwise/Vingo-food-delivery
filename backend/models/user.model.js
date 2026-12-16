@@ -22,8 +22,18 @@ const userSchema = new mongoose.Schema({
     },
     role:{
         type: String,
-        enum: ['user', 'owner', 'deliveryBoy'],
+        enum: ['user', 'owner', 'deliveryBoy', 'admin'],
         required: true,
+    },
+    verificationStatus: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending', index: true },
+    verificationReason: { type: String, maxlength: 1000 },
+    verificationReviewedAt: Date,
+    verificationReviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    deliveryProfile: {
+        address: { type: String, maxlength: 500 },
+        vehicleType: { type: String, maxlength: 80 },
+        vehicleRegistration: { type: String, maxlength: 40 },
+        identityDocument: { type: String, maxlength: 80 },
     },
     tokenVersion: { type: Number, min: 0, default: 0 },
     // Transactional rider lock: prevents accepting different jobs concurrently.
