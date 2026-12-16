@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "nodemon index.js",
     "test": "node --test",
-    "seed:demo": "node scripts/seedDemoData.js"
+    "seed:demo": "node scripts/seedDemoData.js",
+    "migrate:verification": "node scripts/backfillVerificationStatus.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
