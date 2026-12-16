@@ -25,7 +25,7 @@ function SignIn() {
   useEffect(() => {
     if (userData) {
       console.log("User detected, navigating home...");
-      navigate(returnTo, { replace: true });
+      navigate(userData.role === 'admin' ? '/admin' : returnTo, { replace: true });
     }
   }, [userData, navigate, returnTo]);
 
