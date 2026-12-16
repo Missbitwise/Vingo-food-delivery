@@ -60,7 +60,7 @@ export const acceptDeliveryJob = async (req, res) => {
         // Updating the rider document serializes acceptance across different
         // assignments; a transaction retry sees the occupied lock.
         const riderLock = await User.findOneAndUpdate(
-          { _id: driverId, role: { $in: [/^delivery$/i, /^deliveryboy$/i] }, $or: [{ activeDeliveryAssignment: null }, { activeDeliveryAssignment: { $exists: false } }] },
+          { _id: driverId, role: { $in: [/^delivery$/i, /^deliveryboy$/i] }, verificationStatus: "approved", $or: [{ activeDeliveryAssignment: null }, { activeDeliveryAssignment: { $exists: false } }] },
           { $set: { activeDeliveryAssignment: assignmentId } },
           { returnDocument: "after", session },
         );
