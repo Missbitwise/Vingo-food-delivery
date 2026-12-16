@@ -83,7 +83,7 @@ Customer and shopkeeper notification records are persisted and exposed through R
 | Razorpay | Checkout, verification, webhooks, refunds | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` |
 | Cloudinary | Shop and food image uploads | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` |
 | Gmail/Nodemailer | OTP and notification emails | `EMAIL`, `PASS` (Gmail app password) |
-| Google Identity | Verify browser Google sign-in credential | `GOOGLE_CLIENT_ID` (required when enabling this flow) |
+| Google Identity | Verify browser Google sign-in credential and provision the configured administrator | `GOOGLE_CLIENT_ID`, `ADMIN_EMAIL` |
 
 ## Environment variables
 
@@ -102,12 +102,20 @@ Copy `.env.example` to `.env` and enter private values locally. The backend vali
 | `RAZORPAY_KEY_SECRET` | Private Razorpay API and payment signature secret. |
 | `RAZORPAY_WEBHOOK_SECRET` | Secret used to verify Razorpay webhook signatures. |
 | `GOOGLE_CLIENT_ID` | Google sign-in audience used for server-side token verification. |
+| `ADMIN_EMAIL` | Sole administrator identity; production must set `urmilarajapurkar953@gmail.com`. It receives admin role only after Google verifies the matching email. |
+| `FRONTEND_URL` | Public frontend base URL used for application review/decision emails; defaults to the first `CLIENT_ORIGINS` entry. |
 | `EMAIL`, `PASS` | Gmail account and app password used by Nodemailer. |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary upload credentials. |
 | `DELIVERY_ASSIGNMENT_ACCEPTANCE_WINDOW_MS` | Time allowed for a delivery offer before it expires; valid range is 10,000–900,000 ms. |
 | `DELIVERY_RIDER_HEARTBEAT_TIMEOUT_MS` | Silence interval before an active delivery assignment is eligible for recovery/reassignment; valid range is 30,000–900,000 ms. |
 
-In production, payment, Cloudinary, mail, origins, and OTP settings are required by startup validation. In development, integrations can be omitted when their feature is not being used, but partially configuring credential groups is rejected.
+In production, payment, Cloudinary, mail, origins, OTP, Google identity, and administrator email settings are required by startup validation. In development, integrations can be omitted when their feature is not being used, but partially configuring credential groups is rejected.
+
+## Partner application verification
+
+Public signup creates customers immediately and creates owner/delivery partner accounts in `pending` verification state. Owner shops stay hidden and cannot receive orders until an administrator approves the application. Delivery accounts do not receive or accept new assignments until approved. The configured administrator signs in with Google; the backend grants the admin role only after verifying the Google token's email and matching `ADMIN_EMAIL`. Public signup never accepts `admin`.
+
+Legacy owner/delivery accounts and shops are intentionally treated as pending when they have no verification status. After reviewing the production data, run `npm run migrate:verification` once against the intended database to explicitly persist that conservative state. Do not replace pending values with approved values without an administrator review. Use the `/admin` dashboard to review applications and approve or reject them. Email failures are logged and do not undo an application or decision.
 
 ## Installation and configuration
 
