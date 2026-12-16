@@ -40,7 +40,7 @@ test("accepts a custom dish linked to an available shop in the selected city", (
   const result = validateOrderCartRecords(
     lines,
     [{ _id: itemA, shop: shopA, name: "House Special Wrap", price: 175, isAvailable: true }],
-    [{ _id: shopA, city: "Bengaluru", owner: "64c000000000000000000001" }],
+    [{ _id: shopA, city: "Bengaluru", owner: "64c000000000000000000001", verificationStatus: "approved" }],
     "Bangalore",
   );
   assert.equal(result.error, undefined);
@@ -52,15 +52,24 @@ test("continues to accept predefined dishes through the same database relationsh
   const result = validateOrderCartRecords(
     lines,
     [{ _id: itemA, shop: shopA, name: "Paneer Lahori", price: 210 }],
-    [{ _id: shopA, city: "Kolkata", owner: "64c000000000000000000001" }],
+    [{ _id: shopA, city: "Kolkata", owner: "64c000000000000000000001", verificationStatus: "approved" }],
     "Kolkata",
   );
   assert.equal(result.error, undefined);
 });
 
+test("pending or rejected shops cannot be included in a customer cart", () => {
+  const lines = normalizeOrderLines([{ product: itemA, shop: shopA, quantity: 1 }]);
+  const item = [{ _id: itemA, shop: shopA, name: "Special", isAvailable: true }];
+  for (const verificationStatus of ["pending", "rejected"]) {
+    const result = validateOrderCartRecords(lines, item, [{ _id: shopA, city: "Kolkata", owner: "64c000000000000000000001", verificationStatus }], "Kolkata");
+    assert.match(result.error, /awaiting verification/);
+  }
+});
+
 test("rejects deleted, unavailable, wrongly linked, and wrong-city items", () => {
   const lines = normalizeOrderLines([{ product: itemA, shop: shopA, quantity: 1 }]);
-  const shop = { _id: shopA, city: "Kolkata", owner: "64c000000000000000000001" };
+  const shop = { _id: shopA, city: "Kolkata", owner: "64c000000000000000000001", verificationStatus: "approved" };
   assert.match(validateOrderCartRecords(lines, [], [shop], "Kolkata").error, /no longer exist/);
   assert.match(validateOrderCartRecords(lines, [{ _id: itemA, shop: shopA, name: "Special", isAvailable: false }], [shop], "Kolkata").error, /unavailable/);
   assert.match(validateOrderCartRecords(lines, [{ _id: itemA, shop: shopB, name: "Special" }], [shop], "Kolkata").error, /does not belong/);
