@@ -29,6 +29,10 @@ const shopSchema = new mongoose.Schema({
         required: true,
 
     },
+    verificationStatus: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending', index: true },
+    verificationReason: { type: String, maxlength: 1000 },
+    verificationReviewedAt: Date,
+    verificationReviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 
     items: [{
         type: mongoose.Schema.Types.ObjectId,
