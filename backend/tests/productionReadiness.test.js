@@ -9,6 +9,7 @@ import { csrfProtection } from "../middleware/csrfProtection.js";
 import { createHealthRouter } from "../routes/health.routes.js";
 import { generateOtp, hashOtp, verifyOtpHash } from "../utils/otp.js";
 import { parseClientOrigins, validateEnvironment } from "../config/environment.js";
+import { isAllowedConfiguredOrigin } from "../config/origins.js";
 
 test("database connection failure returns not-ready and performs cleanup", async () => {
   let disconnected = false;
@@ -60,12 +61,18 @@ test("readiness endpoint becomes unavailable when MongoDB readiness is false", a
   assert.equal((await fetch(`${base}/ready`)).status, 200);
 });
 
-test("CSRF origin guard rejects foreign and missing origins but accepts browser origin and signed webhook route", async (t) => {
+test("CSRF trusts configured production and local origins despite cross-site fetch metadata", async (t) => {
   const previousOrigins = process.env.CLIENT_ORIGINS;
-  process.env.CLIENT_ORIGINS = "http://localhost:5173";
+  const previousNodeEnv = process.env.NODE_ENV;
+  const productionOrigin = "https://vingo-98ez.onrender.com";
+  const localOrigin = "http://localhost:5173";
+  process.env.NODE_ENV = "production";
+  process.env.CLIENT_ORIGINS = productionOrigin;
   t.after(() => {
     if (previousOrigins === undefined) delete process.env.CLIENT_ORIGINS;
     else process.env.CLIENT_ORIGINS = previousOrigins;
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
   });
   const app = express();
   app.post("/api/payment/webhook", (_req, res) => res.status(200).end("webhook"));
@@ -75,10 +82,26 @@ test("CSRF origin guard rejects foreign and missing origins but accepts browser 
   t.after(() => new Promise((resolve) => server.close(resolve)));
   await new Promise((resolve) => server.once("listening", resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const post = (path, origin) => fetch(`${base}${path}`, { method: "POST", ...(origin ? { headers: { origin } } : {}) });
-  assert.equal((await post("/api/mutate", "https://attacker.example")).status, 403);
-  assert.equal((await post("/api/mutate")).status, 403);
-  assert.equal((await post("/api/mutate", "http://localhost:5173")).status, 200);
+  const post = (path, origin, headers = {}) => fetch(`${base}${path}`, {
+    method: "POST", headers: { ...headers, ...(origin ? { origin } : {}) },
+  });
+  const productionResponse = await post("/api/mutate", productionOrigin, { "sec-fetch-site": "cross-site" });
+  assert.equal(productionResponse.status, 200);
+  assert.equal(isAllowedConfiguredOrigin(productionOrigin), true);
+  assert.equal(isAllowedConfiguredOrigin(`${productionOrigin}/`), false);
+  process.env.NODE_ENV = "development";
+  process.env.CLIENT_ORIGINS = localOrigin;
+  assert.equal((await post("/api/mutate", localOrigin)).status, 200);
+  const unknown = await post("/api/mutate", "https://attacker.example");
+  assert.equal(unknown.status, 403);
+  assert.equal((await unknown.json()).code, "CSRF_ORIGIN_REJECTED");
+  const missing = await post("/api/mutate");
+  assert.equal(missing.status, 403);
+  assert.equal((await missing.json()).code, "CSRF_ORIGIN_REQUIRED");
+  const malformed = await post("/api/mutate", "not-an-origin");
+  assert.equal(malformed.status, 403);
+  assert.equal((await malformed.json()).code, "CSRF_ORIGIN_REJECTED");
+  assert.equal(isAllowedConfiguredOrigin(localOrigin), true);
   assert.equal((await post("/api/payment/webhook")).status, 200);
 });
 
