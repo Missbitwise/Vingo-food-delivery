@@ -244,9 +244,9 @@ const getStatusBadge = (status) => {
                     isDone
                       ? 'bg-orange-500 border-orange-500 text-white shadow-md shadow-orange-500/20'
                       : 'bg-white border-gray-200 text-gray-300'
-                  } ${isActive ? 'ring-4 ring-orange-100 animate-bounce' : ''}`}
+                  } ${isActive ? 'ring-4 ring-orange-100' : ''}`}
                 >
-                  <Icon size={14} className={isActive && (safeStatus === 'Preparing' || safeStatus === 'Kitchen') ? 'animate-spin-slow' : ''} />
+                  <Icon size={14} />
                 </div>
                 <span className={`text-[10px] font-black mt-1.5 transition-colors duration-300 ${
                   isDone ? 'text-orange-600' : 'text-gray-400'
