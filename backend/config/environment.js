@@ -83,7 +83,10 @@ export const validateEnvironment = (env = process.env) => {
   if (present(env, "OTP_HMAC_SECRET") && env.OTP_HMAC_SECRET.length < 32) {
     issues.push("OTP_HMAC_SECRET must contain at least 32 characters");
   }
+  if (production && !present(env, "GOOGLE_CLIENT_ID")) issues.push("GOOGLE_CLIENT_ID is required for verified administrator provisioning in production");
   if (present(env, "GOOGLE_CLIENT_ID") && !env.GOOGLE_CLIENT_ID.trim()) issues.push("GOOGLE_CLIENT_ID cannot be blank when configured");
+  if (production && !present(env, "ADMIN_EMAIL")) issues.push("ADMIN_EMAIL is required in production");
+  if (present(env, "ADMIN_EMAIL") && env.ADMIN_EMAIL.trim().toLowerCase() !== "urmilarajapurkar953@gmail.com") issues.push("ADMIN_EMAIL must be urmilarajapurkar953@gmail.com");
 
   if (present(env, "PORT") && (!/^\d+$/.test(env.PORT) || Number(env.PORT) < 1 || Number(env.PORT) > 65535)) {
     issues.push("PORT must be an integer between 1 and 65535");
