@@ -7,6 +7,7 @@ import { setUserData } from '../redux/user.Slice';
 import { serverUrl } from '../config';
 import { applyBulkApprovalState } from '../utils/bulkApprovalState';
 import { applyApplicationDecisionState } from '../utils/applicationDecisionState';
+import AppDialog from '../components/AppDialog.jsx';
 
 const cardClass = 'rounded-2xl border border-orange-100 bg-white p-5 shadow-sm';
 
@@ -19,6 +20,7 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState('');
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkPreview, setBulkPreview] = useState(null);
   const [rejectingApplication, setRejectingApplication] = useState(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [rejectionError, setRejectionError] = useState('');
@@ -92,11 +94,22 @@ export default function AdminDashboard() {
         toast('There are no pending shops or delivery partners to approve.');
         return;
       }
-      const confirmed = window.confirm(`Approve ${preview.shops} shops (${preview.shopStatuses.pending} pending, ${preview.shopStatuses.legacyUnmarked} legacy without status) and ${preview.deliveryPartners} delivery partners (${preview.deliveryPartnerStatuses.pending} pending, ${preview.deliveryPartnerStatuses.legacyUnmarked} legacy without status)?`);
-      if (!confirmed) return;
-      const { data } = await axios.post(`${serverUrl}/api/admin/applications/bulk-approve`, { shopIds: preview.shopIds, deliveryPartnerIds: preview.deliveryPartnerIds }, { withCredentials: true });
+      setBulkPreview(preview);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Bulk approval failed. Please refresh and try again.');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const confirmBulkApprove = async () => {
+    if (!bulkPreview || bulkBusy) return;
+    setBulkBusy(true);
+    try {
+      const { data } = await axios.post(`${serverUrl}/api/admin/applications/bulk-approve`, { shopIds: bulkPreview.shopIds, deliveryPartnerIds: bulkPreview.deliveryPartnerIds }, { withCredentials: true });
       setApplications((current) => applyBulkApprovalState({ applications: current, overview: null, result: data, statusFilter }).applications);
       setOverview((current) => applyBulkApprovalState({ applications: [], overview: current, result: data, statusFilter }).overview);
+      setBulkPreview(null);
       toast.success(`Approved ${data.approvedShops} shops and ${data.approvedDeliveryPartners} delivery partners.`);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Bulk approval failed. Please refresh and try again.');
@@ -151,6 +164,7 @@ export default function AdminDashboard() {
         </article>)}</div>}
       </section>
     </div>
+    {bulkPreview && <AppDialog title="Approve all pending applications?" description={`This will approve ${bulkPreview.shops} shops (${bulkPreview.shopStatuses.pending} pending, ${bulkPreview.shopStatuses.legacyUnmarked} legacy) and ${bulkPreview.deliveryPartners} delivery partners (${bulkPreview.deliveryPartnerStatuses.pending} pending, ${bulkPreview.deliveryPartnerStatuses.legacyUnmarked} legacy).`} cancelLabel="Cancel" confirmLabel="Confirm approval" loading={bulkBusy} onCancel={() => setBulkPreview(null)} onConfirm={() => void confirmBulkApprove()} />}
     {rejectingApplication && <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4' onMouseDown={(event) => { if (event.target === event.currentTarget) closeRejectionDialog(); }}>
       <section role='dialog' aria-modal='true' aria-labelledby='rejection-dialog-title' className='w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl'>
         <h2 id='rejection-dialog-title' className='text-xl font-bold'>Reject application</h2>
