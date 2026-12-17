@@ -5,6 +5,8 @@ import { FaStore, FaUser, FaPhone, FaMapMarkerAlt, FaClock, FaCircle, FaBell } f
 
 import { useSocket } from '../context/SocketContext';
 import { serverUrl } from '../config';
+import toast from 'react-hot-toast';
+import AppDialog from '../components/AppDialog.jsx';
 
 const OwnerOrderPage = () => {
   const [shopOrders, setShopOrders] = useState([]);
@@ -14,6 +16,7 @@ const OwnerOrderPage = () => {
   const [localStatuses, setLocalStatuses] = useState({});
   const [dispatchStatuses, setDispatchStatuses] = useState({});
   const [isSavingMap, setIsSavingMap] = useState({});
+  const [rejectingOrder, setRejectingOrder] = useState(null);
 
   const { socket } = useSocket();
 
@@ -142,25 +145,29 @@ const OwnerOrderPage = () => {
       }
     } catch (err) {
       console.error(err);
-      alert(err.response?.data?.message || "Failed to save status changes securely.");
+      toast.error(err.response?.data?.message || "Failed to save status changes securely.");
       void fetchOwnerOrders();
     } finally {
       setIsSavingMap(prev => ({ ...prev, [subOrderId]: false }));
     }
   };
 
-  const handleRejectOrder = async (order) => {
-    if (!window.confirm("Reject this pending order? The customer will receive a full eligible refund. This action cannot be undone.")) return;
+  const handleRejectOrder = (order) => setRejectingOrder(order);
+
+  const confirmRejectOrder = async () => {
+    const order = rejectingOrder;
+    if (!order || isSavingMap[order.subOrderId]) return;
     setIsSavingMap((previous) => ({ ...previous, [order.subOrderId]: true }));
     try {
       await axios.post(`${serverUrl}/api/orders/reject-suborder`, { masterOrderId: order.masterOrderId, subOrderId: order.subOrderId }, { withCredentials: true });
       setShopOrders((previous) => previous.map((entry) => entry.subOrderId === order.subOrderId ? { ...entry, status: "Rejected" } : entry));
       setLocalStatuses((previous) => ({ ...previous, [order.subOrderId]: "Rejected" }));
     } catch (error) {
-      window.alert(error.response?.data?.message || "This order could not be rejected. Refresh and try again.");
+      toast.error(error.response?.data?.message || "This order could not be rejected. Refresh and try again.");
       void fetchOwnerOrders();
     } finally {
       setIsSavingMap((previous) => ({ ...previous, [order.subOrderId]: false }));
+      setRejectingOrder(null);
     }
   };
 
@@ -355,6 +362,7 @@ const OwnerOrderPage = () => {
           })}
         </div>
       )}
+      {rejectingOrder && <AppDialog title="Reject this pending order?" description="The customer will receive a full eligible refund. This action cannot be undone." cancelLabel="Keep order" confirmLabel="Confirm rejection" danger loading={Boolean(isSavingMap[rejectingOrder.subOrderId])} onCancel={() => setRejectingOrder(null)} onConfirm={() => void confirmRejectOrder()} />}
     </div>
   );
 };
