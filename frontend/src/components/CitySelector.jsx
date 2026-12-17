@@ -11,6 +11,7 @@ function CitySelector({ currentCity }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [cities, setCities] = useState([]);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -63,11 +64,12 @@ function CitySelector({ currentCity }) {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && query.trim()) {
+        onKeyDown={(event) => {
+              if (event.key === "ArrowDown") { event.preventDefault(); setActiveIndex((index) => Math.min(index + 1, filteredCities.length - 1)); }
+              if (event.key === "ArrowUp") { event.preventDefault(); setActiveIndex((index) => Math.max(index - 1, 0)); }
+              if (event.key === "Enter" && filteredCities[activeIndex]) {
                 event.preventDefault();
-                const exactMatch = cities.find((city) => city.toLocaleLowerCase("en-IN") === query.trim().toLocaleLowerCase("en-IN"));
-                if (exactMatch) chooseCity(exactMatch);
+                chooseCity(filteredCities[activeIndex]);
               }
               if (event.key === "Escape") setOpen(false);
             }}
@@ -80,7 +82,8 @@ function CitySelector({ currentCity }) {
                 key={city}
                 type="button"
                 onClick={() => chooseCity(city)}
-                className="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-orange-50 hover:text-[#ff4d2d]"
+                onMouseEnter={() => setActiveIndex(filteredCities.indexOf(city))}
+                className={`block w-full rounded-lg px-3 py-2 text-left text-sm ${filteredCities.indexOf(city) === activeIndex ? 'bg-orange-50 text-[#ff4d2d]' : 'text-gray-700 hover:bg-orange-50 hover:text-[#ff4d2d]'}`}
               >
                 {city}
               </button>
