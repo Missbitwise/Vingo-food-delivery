@@ -6,14 +6,18 @@ import { setMyShopData } from '../redux/ownerSlice';
 import { serverUrl } from '../config'; 
 import { toast } from 'react-hot-toast'; 
 import FoodItemImage from './FoodItemImage.jsx';
+import { useState } from 'react';
+import AppDialog from './AppDialog.jsx';
 const OwnerItemCard = (props) => {
     const itemData = props.data || props.item || props;
     const navigate = useNavigate();
     const dispatch = useDispatch();
+    const [confirmDelete, setConfirmDelete] = useState(false);
+    const [deleting, setDeleting] = useState(false);
 
     const handleDelete = async () => {
-        if (!window.confirm("Are you sure you want to delete this item?")) return;
-
+        if (deleting) return;
+        setDeleting(true);
         const toastId = toast.loading("Deleting item...");
         try {
             const result = await axios.get(`${serverUrl}/api/item/delete/${itemData._id}`, { 
@@ -22,10 +26,13 @@ const OwnerItemCard = (props) => {
 
             dispatch(setMyShopData(result.data.shop || result.data));
             toast.success("Item deleted successfully", { id: toastId });
+            setConfirmDelete(false);
             
         } catch (error) {
             console.log("Error deleting item:", error);
             toast.error("Failed to delete item", { id: toastId });
+        } finally {
+            setDeleting(false);
         }
     }
 
@@ -88,13 +95,14 @@ const OwnerItemCard = (props) => {
                         <button 
                             className='p-2 rounded-full bg-gray-50 text-gray-400 hover:bg-red-50 hover:text-[#ff4d2d] transition-all shadow-sm'
                             title="Delete Item"
-                            onClick={handleDelete} 
+                            onClick={() => setConfirmDelete(true)}
                         >
                             <FaTrash size={14} />
                         </button>
                     </div>
                 </div>
             </div>
+        {confirmDelete && <AppDialog title={`Delete ${name}?`} description="This item will be removed from your shop menu." cancelLabel="Keep item" confirmLabel="Delete item" danger loading={deleting} onCancel={() => setConfirmDelete(false)} onConfirm={() => void handleDelete()} />}
         </div>
     );
 };
