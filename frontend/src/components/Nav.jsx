@@ -253,7 +253,7 @@ function Nav() {
 
           {showInfo && (
             <div className='absolute top-[55px] right-0 w-[200px] bg-white shadow-2xl rounded-xl p-4 flex flex-col gap-3 z-[9999] border border-gray-100'>
-                <div className='flex flex-col'>
+                {userData ? <><div className='flex flex-col'>
                   <span className='text-gray-400 text-[10px] uppercase font-bold tracking-wider'>Logged in as</span>
                   <span className='text-gray-800 font-bold text-sm truncate'>{userData?.fullName}</span>
                 </div>
@@ -306,6 +306,7 @@ function Nav() {
                 >
                   Log Out
                 </button>
+                </> : <><button type='button' onClick={() => { navigate('/signin'); setShowInfo(false); }} className='text-gray-700 font-bold text-sm text-left hover:bg-orange-50 p-2 rounded-lg'>Sign In</button><button type='button' onClick={() => { navigate('/signup'); setShowInfo(false); }} className='rounded-lg bg-[#ff4d2d] p-2 text-left text-sm font-bold text-white'>Create Account</button></>}
             </div>
           )}
         </div>
