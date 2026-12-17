@@ -10,6 +10,8 @@ import { setUserData } from '../redux/user.Slice';
 import { serverUrl } from '../config';
 import { buildRegistrationPayload } from '../utils/registrationPayload';
 import { buildRegistrationFormData } from '../utils/registrationFormData';
+import { getRoleHome, getSafeReturnLocation } from '../utils/authNavigation';
+import SearchableCitySelect from '../components/SearchableCitySelect.jsx';
 
 function SignUp() {
   const primaryColor = "#ff4d2d";
@@ -17,7 +19,7 @@ function SignUp() {
 
   const [searchParams] = useSearchParams();
   const location = useLocation();
-  const returnTo = location.state?.from || '/home';
+  const returnTo = getSafeReturnLocation(location.state?.from);
   const requestedRole = searchParams.get('role');
   const [role, setRole] = useState(['owner', 'deliveryBoy'].includes(requestedRole) ? requestedRole : 'user');
   const navigate = useNavigate();
@@ -61,7 +63,7 @@ function SignUp() {
       const userProfile = result.data.user || result.data.data || result.data;
       dispatch(setUserData(userProfile));
       toast.success(result.data.message || "Account created!", { id: loadingToast, duration: 8000 });
-      navigate(role === 'deliveryBoy' ? '/delivery/dashboard' : role === 'owner' ? '/home' : returnTo, { replace: true });
+      navigate(role === 'user' ? (returnTo || getRoleHome(userProfile)) : getRoleHome(userProfile), { replace: true });
     } catch (error) {
       toast.error(error.response?.data?.message || "Registration failed", { id: loadingToast });
     } finally {
@@ -85,6 +87,7 @@ function SignUp() {
       }, { withCredentials: true });
       const userProfile = response.data.user || response.data.data || response.data;
       dispatch(setUserData(userProfile));
+      navigate(getSafeReturnLocation(returnTo) || getRoleHome(userProfile), { replace: true });
       toast.success("Welcome!", { id: loadingToast });
       navigate(returnTo, { replace: true });
     } catch (error) {
@@ -126,7 +129,7 @@ function SignUp() {
           {role === 'owner' && <>
             <div><label className='mb-1 block font-medium text-gray-700'>Shop / Restaurant Name</label><input className='w-full rounded-lg border px-3 py-2' value={shopName} onChange={(e) => setShopName(e.target.value)} maxLength={160} /></div>
             <div><label className='mb-1 block font-medium text-gray-700'>Shop Address</label><input className='w-full rounded-lg border px-3 py-2' value={shopAddress} onChange={(e) => setShopAddress(e.target.value)} maxLength={500} /></div>
-            <div><label className='mb-1 block font-medium text-gray-700'>Supported City</label><select className='w-full rounded-lg border px-3 py-2' value={shopCity} onChange={(e) => setShopCity(e.target.value)}><option value=''>Select a supported city</option>{supportedCities.map((city) => <option key={city} value={city}>{city}</option>)}</select></div>
+            <div><label className='mb-1 block font-medium text-gray-700'>Supported City</label><SearchableCitySelect cities={supportedCities} value={shopCity} onChange={setShopCity} label='Search supported shop cities' /></div>
             <div><label className='mb-1 block font-medium text-gray-700'>State</label><input className='w-full rounded-lg border px-3 py-2' value={shopState} onChange={(e) => setShopState(e.target.value)} maxLength={120} /></div>
             <div><label className='mb-1 block font-medium text-gray-700'>Shop Image</label><input type='file' accept='image/jpeg,image/png,image/webp,image/avif,image/gif' className='w-full rounded-lg border px-3 py-2' onChange={(e) => setShopImage(e.target.files?.[0] || null)} /></div>
             <p className='rounded-lg bg-amber-50 p-3 text-sm text-amber-800'>Your account can be used right away. Your shop stays hidden from customers until Vingo approves it.</p>
@@ -158,7 +161,7 @@ function SignUp() {
         </button>}
 
         <p className='text-center text-gray-600'>
-          Already have an account? <span className="text-[#ff4d2d] font-bold cursor-pointer hover:underline" onClick={() => navigate('/signin', { state: { from: returnTo } })}>Sign In</span>
+          Already have an account? <span className="text-[#ff4d2d] font-bold cursor-pointer hover:underline" onClick={() => navigate('/signin', { state: returnTo ? { from: returnTo } : {} })}>Sign In</span>
         </p>
       </div>
     </div>
