@@ -9,6 +9,8 @@ import {
 
 import { useSocket } from '../context/SocketContext';
 import { serverUrl } from '../config';
+import toast from 'react-hot-toast';
+import AppDialog from '../components/AppDialog.jsx';
 
 const ItemRatingWidget = ({ itemId, subOrderId }) => {
   const [rating, setRating] = useState(0);
@@ -73,6 +75,8 @@ const ItemRatingWidget = ({ itemId, subOrderId }) => {
 const UserOrderPage = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [cancellationRequest, setCancellationRequest] = useState(null);
+  const [cancellationBusy, setCancellationBusy] = useState(false);
   const navigate = useNavigate();
   
   const { socket } = useSocket();
@@ -83,7 +87,13 @@ const UserOrderPage = () => {
     const explanation = isCod
       ? (accepted ? "A cancellation charge equal to 50% of this shop's food subtotal will be recorded as outstanding. No automatic collection will be attempted." : "No refund is due because cash was not collected.")
       : (accepted ? "A cancellation charge equal to 50% of this shop's food subtotal applies. The remaining eligible paid amount, including its allocated delivery fee, will be refunded." : "The eligible paid amount for this shop order, including its allocated delivery fee, will be refunded.");
-    if (!window.confirm(`Cancel ${shopOrder.shop?.name || "this shop order"}? ${explanation}`)) return;
+    setCancellationRequest({ masterOrder, shopOrder, explanation });
+  };
+
+  const confirmCancellation = async () => {
+    if (!cancellationRequest || cancellationBusy) return;
+    const { masterOrder, shopOrder } = cancellationRequest;
+    setCancellationBusy(true);
     try {
       const response = await axios.post(`${serverUrl}/api/orders/cancel-suborder`, {
         masterOrderId: masterOrder._id,
@@ -96,13 +106,16 @@ const UserOrderPage = () => {
           ? { ...sub, status: "Cancelled", cancellation, customerCancellationEligible: false } : sub),
       }));
       const money = (paise) => `₹${(Number(paise || 0) / 100).toFixed(2)}`;
-      window.alert(cancellation.status === "cancellation_amount_outstanding"
+      toast.success(cancellation.status === "cancellation_amount_outstanding"
         ? `Order cancelled. Outstanding cancellation amount: ${money(cancellation.cancellationChargePaise)}. It will not be collected automatically.`
         : cancellation.status === "pending"
           ? `Order cancelled. Refund pending: ${money(cancellation.refundAmountPaise)}. Cancellation charge: ${money(cancellation.cancellationChargePaise)}.`
           : "Order cancelled. No refund applies.");
     } catch (error) {
-      window.alert(error.response?.data?.message || "This shop order could not be cancelled. Refresh the order and try again.");
+      toast.error(error.response?.data?.message || "This shop order could not be cancelled. Refresh the order and try again.");
+    } finally {
+      setCancellationBusy(false);
+      setCancellationRequest(null);
     }
   };
 
@@ -413,6 +426,7 @@ const getStatusBadge = (status) => {
           })}
         </div>
       )}
+      {cancellationRequest && <AppDialog title={`Cancel ${cancellationRequest.shopOrder.shop?.name || 'this shop order'}?`} description={cancellationRequest.explanation} cancelLabel="Keep order" confirmLabel="Confirm cancellation" danger loading={cancellationBusy} onCancel={() => setCancellationRequest(null)} onConfirm={() => void confirmCancellation()} />}
     </div>
   );
 };
