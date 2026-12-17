@@ -12,6 +12,7 @@ import useGetCity from './hooks/useGetCity';
 import useGetMyShop from './hooks/useGetMyShop';
 import useUpdateLocation from './hooks/useUpdateLocation';
 import { SocketProvider } from './context/SocketContext';
+import { getRoleHome } from './utils/authNavigation';
 
 const SignUp = lazy(() => import('./pages/signUp'));
 const SignIn = lazy(() => import('./pages/signIn'));
@@ -78,6 +79,10 @@ function App() {
     if (!loading && userData && isAdmin && location.pathname !== '/admin') navigate('/admin', { replace: true });
   }, [userData, loading, isAdmin, location.pathname, navigate]);
 
+  useEffect(() => {
+    if (!loading && userData && location.pathname === '/') navigate(getRoleHome(userData), { replace: true });
+  }, [userData, loading, location.pathname, navigate]);
+
   const shouldHideNav = hideNavPaths.includes(location.pathname) || location.pathname === '/admin' || location.pathname.startsWith('/order-tracking');
 
   const requireAuth = (element, allowedRoles = ['user', 'owner', 'delivery', 'deliveryboy']) => {
@@ -97,9 +102,9 @@ function App() {
       {location.pathname !== '/' && !shouldHideNav && <Nav />}
       <Suspense fallback={<div className="min-h-[50vh] animate-pulse bg-[#fff9f6]" aria-label="Loading page" />}>
         <Routes>
-          <Route path="/" element={userData && isAdmin ? <Navigate to="/admin" replace /> : userData && isDeliveryBoy ? <Navigate to="/delivery/dashboard" replace /> : <PublicHome />} />
-          <Route path="/signup" element={!userData ? <SignUp /> : <Navigate to="/home" replace />} />
-          <Route path="/signin" element={!userData ? <SignIn /> : <Navigate to="/home" replace />} />
+          <Route path="/" element={loading ? <div className="min-h-screen animate-pulse bg-[#fff9f6]" aria-label="Checking session" /> : userData ? <Navigate to={getRoleHome(userData)} replace /> : <PublicHome />} />
+          <Route path="/signup" element={!loading && !userData ? <SignUp /> : loading ? <div className="min-h-[50vh] animate-pulse bg-[#fff9f6]" aria-label="Checking session" /> : <Navigate to={getRoleHome(userData)} replace />} />
+          <Route path="/signin" element={!loading && !userData ? <SignIn /> : loading ? <div className="min-h-[50vh] animate-pulse bg-[#fff9f6]" aria-label="Checking session" /> : <Navigate to={getRoleHome(userData)} replace />} />
           <Route path="/home" element={userData && isDeliveryBoy ? <Navigate to="/delivery/dashboard" replace /> : <Home />} />
           <Route path="/discover" element={<UserDashboard />} />
           <Route path="/create-edit-shop" element={requireAuth(<CreateEditShop />, ['owner'])} />
