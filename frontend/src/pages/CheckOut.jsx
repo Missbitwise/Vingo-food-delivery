@@ -9,6 +9,7 @@ import { clearCart, setSelectedCity } from '../redux/user.Slice';
 import FoodItemImage from '../components/FoodItemImage.jsx';
 import { isCartItemFromDifferentCity } from '../utils/cartAvailability.js';
 import { isVerifiedPaymentResponse, requestPaymentVerification } from '../utils/paymentVerification.js';
+import SearchableCitySelect from '../components/SearchableCitySelect.jsx';
 
 const canonicalCity = (value) => {
   const name = value?.trim().toLocaleLowerCase("en-IN");
@@ -22,16 +23,16 @@ const CheckOut = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   
-  const [deliveryAddress, setDeliveryAddress] = useState("");
-  const [selectedCity, setSelectedCityLocal] = useState(() => localStorage.getItem('vingo_selected_city') || "");
+  const [deliveryAddress, setDeliveryAddress] = useState(() => { try { return JSON.parse(localStorage.getItem('vingo_checkout_draft') || '{}').deliveryAddress || ''; } catch { return ''; } });
+  const [selectedCity, setSelectedCityLocal] = useState(() => { try { return JSON.parse(localStorage.getItem('vingo_checkout_draft') || '{}').selectedCity || localStorage.getItem('vingo_selected_city') || ''; } catch { return localStorage.getItem('vingo_selected_city') || ''; } });
   const [supportedCities, setSupportedCities] = useState([]);
-  const [paymentMethod, setPaymentMethod] = useState('COD');
+  const [paymentMethod, setPaymentMethod] = useState(() => { try { return JSON.parse(localStorage.getItem('vingo_checkout_draft') || '{}').paymentMethod || 'COD'; } catch { return 'COD'; } });
   const [loading, setLoading] = useState(false);
   const [paymentPending, setPaymentPending] = useState(false);
   const [pendingVerification, setPendingVerification] = useState(null);
   const [locating, setLocating] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
-  const [deliveryCoordinates, setDeliveryCoordinates] = useState(null);
+  const [deliveryCoordinates, setDeliveryCoordinates] = useState(() => { try { return JSON.parse(localStorage.getItem('vingo_checkout_draft') || '{}').deliveryCoordinates || null; } catch { return null; } });
   const [serverPricing, setServerPricing] = useState(null);
   const submittingRef = useRef(false);
   const onlineCheckoutAttemptRef = useRef(null);
@@ -40,6 +41,10 @@ const CheckOut = () => {
   const pendingVerificationRef = useRef(null);
 
   useEffect(() => () => window.clearTimeout(razorpayCallbackWatchdogRef.current), []);
+
+  useEffect(() => {
+    localStorage.setItem('vingo_checkout_draft', JSON.stringify({ deliveryAddress, selectedCity, paymentMethod, deliveryCoordinates }));
+  }, [deliveryAddress, selectedCity, paymentMethod, deliveryCoordinates]);
 
   useEffect(() => {
     if (currentAddress) {
@@ -211,6 +216,7 @@ const CheckOut = () => {
       onlineCheckoutAttemptRef.current = null;
       setPaymentPending(false);
       toast.success("Online payment captured & order placed!");
+      localStorage.removeItem('vingo_checkout_draft');
       dispatch(clearCart());
       navigate('/order-placed', { state: { orders: [verifyRes.data.order] } });
     } catch (err) {
@@ -258,6 +264,7 @@ const CheckOut = () => {
 
       if (response.data.success) {
         toast.success("Order placed successfully!");
+        localStorage.removeItem('vingo_checkout_draft');
         dispatch(clearCart());
         navigate('/order-placed', { state: { orders: response.data.orders } });
       } else {
@@ -387,16 +394,7 @@ const CheckOut = () => {
             className="w-full resize-y rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700 focus:border-orange-500 focus:outline-none"
           />
           <label htmlFor="delivery-city" className="mb-1 mt-3 block text-sm font-semibold text-gray-700">Delivery city</label>
-          <select
-            id="delivery-city"
-            value={selectedCity}
-            onChange={handleSelectedCityChange}
-            required
-            className="w-full rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700 focus:border-orange-500 focus:outline-none"
-          >
-            <option value="">Choose a supported city</option>
-            {supportedCities.map((city) => <option key={city} value={city}>{city}</option>)}
-          </select>
+          <SearchableCitySelect cities={supportedCities} value={selectedCity} onChange={(city) => handleSelectedCityChange({ target: { value: city } })} />
         </div>
 
         <div className="mb-8">
