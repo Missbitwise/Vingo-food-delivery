@@ -8,11 +8,12 @@ import { auth } from '../../firebase';
 import { useDispatch, useSelector } from 'react-redux'; 
 import { setUserData } from '../redux/user.Slice';
 import { serverUrl } from '../config';
+import { getRoleHome, getSafeReturnLocation } from '../utils/authNavigation';
 
 function SignIn() {
   const navigate = useNavigate();
   const location = useLocation();
-  const returnTo = location.state?.from || '/home';
+  const returnTo = getSafeReturnLocation(location.state?.from);
   const dispatch = useDispatch();
   
   const primaryColor = "#ff4d2d";
@@ -25,7 +26,7 @@ function SignIn() {
   useEffect(() => {
     if (userData) {
       console.log("User detected, navigating home...");
-      navigate(userData.role === 'admin' ? '/admin' : returnTo, { replace: true });
+      navigate(returnTo || getRoleHome(userData), { replace: true });
     }
   }, [userData, navigate, returnTo]);
 
@@ -40,6 +41,7 @@ function SignIn() {
       const userProfile = result.data.user || result.data.data || result.data;
       
       dispatch(setUserData(userProfile));
+      navigate(getSafeReturnLocation(returnTo) || getRoleHome(userProfile), { replace: true });
       toast.success("Signed in!", { id: loadingToast });
     } catch (error) {
       toast.error(error.response?.data?.message || "Sign-in failed", { id: loadingToast });
@@ -67,6 +69,7 @@ function SignIn() {
       const userProfile = dbResponse.data.user || dbResponse.data.data || dbResponse.data;
 
       dispatch(setUserData(userProfile)); 
+      navigate(getSafeReturnLocation(returnTo) || getRoleHome(userProfile), { replace: true });
       toast.success("Welcome back!", { id: loadingToast });
     } catch {
       toast.error("Google login failed", { id: loadingToast });
@@ -130,7 +133,7 @@ function SignIn() {
         </button>
 
         <p className='text-center mt-6'>
-          New here? <span className="text-orange-500 hover:underline cursor-pointer" onClick={() => navigate('/signup', { state: { from: returnTo } })}>Sign Up</span>
+          New here? <span className="text-orange-500 hover:underline cursor-pointer" onClick={() => navigate('/signup', { state: returnTo ? { from: returnTo } : {} })}>Sign Up</span>
         </p>
       </div>
     </div>
