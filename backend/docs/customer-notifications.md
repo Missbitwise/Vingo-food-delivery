@@ -1,5 +1,5 @@
 # Customer notifications
-
+ 
 ## Socket.IO
 
 Connections use the existing JWT cookie authentication. An authenticated customer is automatically in the private room named by the server-verified user ID. There is no client room-join event for notifications, and a customer ID supplied by a client is never used for authorization.
