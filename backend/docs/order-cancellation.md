@@ -3,7 +3,7 @@
 Each action applies to one `shopOrders` subdocument. The master order and all
 other shop suborders remain intact. Customer cancellation is available while
 the suborder is Pending (100% eligible refund) or Accepted, Preparing, or Ready
-for pickup (50% food-subtotal cancellation charge). A dispatched order may be
+for pickup (50% food-subtotal cancellation charge). A dispatched order may be 
 cancelled only while its offer is still broadcasted and unaccepted; this uses
 the Ready-for-pickup 50% rule. Once an assignment is accepted, or the order is
 Driver Assigned, customer cancellation is blocked. Delivered and terminal
