@@ -1,7 +1,7 @@
 import express from "express";
 
 export const createHealthRouter = (isReady) => {
-  const router = express.Router();
+  const router = express.Router(); 
   router.get("/live", (_req, res) => res.status(200).json({ status: "alive" }));
   router.get("/ready", (_req, res) => {
     const ready = Boolean(isReady());
