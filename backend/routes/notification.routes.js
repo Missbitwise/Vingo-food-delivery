@@ -5,7 +5,7 @@ import { getNotifications, getUnreadNotificationCount, markNotificationRead, mar
 
 const router = express.Router();
 router.use(isAuth);
-router.get("/", authorizeRoles("user"), getNotifications);
+router.get("/", authorizeRoles("user"), getNotifications); 
 router.get("/unread-count", authorizeRoles("user"), getUnreadNotificationCount);
 router.patch("/read-all", authorizeRoles("user"), markAllNotificationsRead);
 router.patch("/:notificationId/read", authorizeRoles("user"), markNotificationRead);
